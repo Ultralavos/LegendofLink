@@ -96,6 +96,40 @@ if os.environ.get("LOL_FIXED", "1") != "0":   # (1.0, seeded; owner 2026-11-28) 
 MAX_GEN[HINT] = 71 - sum(MAX_GEN.values())
 
 
+def fixed_quotes(rom):
+    """(owner 2026-11-28) A seeded Race Rom: per entrance (STORE's order) its hint cave's quote + 1 (0: not a hint
+    cave), so the same caves say the same things for everyone: first every quote about an upgrade of this seed's pool,
+    then the general and fun quotes mixed; quotes that need something of Link's (the boomerang, the bait...) left out.
+    None otherwise."""
+    import lol_v10 as V10
+    if not (V10.ON and os.environ.get("LOL_RACE") == "1"):
+        return None
+    import re
+    import lol_genload as GL, lol_fixed
+    dealt = lol_fixed.deal(GL.deal_info(rom))
+    caves = [i for i, d in enumerate(dealt) if d == HINT]
+    lines = GL.hint_lines()
+    up = [i for i, t in enumerate(lines) if "the upgrade " in t]
+    # (owner 2026-11-28) no hints about places: the tracker shows them now
+    place = ("push block", "bombable wall", "Play some music")
+    rest = [i for i, t in enumerate(lines) if "the upgrade " not in t and "[only with" not in t
+            and not any(w in t for w in place)]
+    r = V10.rng("hint caves")
+    r.shuffle(up)
+    r.shuffle(rest)
+    order = (up + rest)[:len(caves)]
+    r.shuffle(order)
+    out = [0] * len(dealt)
+    for c, q in zip(caves, order):
+        out[c] = q + 1
+    global FIXED_QUOTES
+    FIXED_QUOTES = [lines[q] for q in order]
+    return out
+
+
+FIXED_QUOTES = None                     # (fixed_quotes: the quotes given out, for the build's notes)
+
+
 def wlist(weights, outs, mask=0x3F):
     """A list: mask, then (cumulative, outcome) pairs, then 0. pick: r = rnd & mask; the first r < cum wins; past
     the end, roll again."""
@@ -199,6 +233,9 @@ def apply(rom: bytearray, notes: list) -> None:
         conds = hint_conds(); NQ = len(conds)
         assert NQ <= 64
         a.label("hc_go").abs(0xAE, V_IDX).abs(0xBD, HINT_QS).br(0xD0, "hc_have")
+        fixq = fixed_quotes(rom)
+        if fixq:                        # (owner 2026-11-28, a seeded Race Rom) each hint cave's quote set by the build
+            a.abs(0xBD, "hc_fix").abs(0x9D, HINT_QS).br(0xD0, "hc_have")
         a.label("hc_r").abs(0x20, "rnd").b(0x29, 0x3F, 0xC9, NQ).br(0xB0, "hc_r").abs(0x8D, V_T)
         a.b(0xA9, NQ).abs(0x8D, V_T2)
         a.label("hc_try").abs(0xAD, V_T).b(0x18, 0x69, 0x01).abs(0x8D, V_D3)
@@ -215,6 +252,9 @@ def apply(rom: bytearray, notes: list) -> None:
         a.label("hc_hi").b(*[c[0] >> 8 for c in conds])
         a.label("hc_mask").b(*[c[1] for c in conds])
         a.label("hc_min").b(*[c[2] for c in conds])
+        if fixq:
+            a.label("hc_fix").b(*fixq)
+            notes.append(f"race hint caves: {len(FIXED_QUOTES)}, " + " | ".join(FIXED_QUOTES))
 
     # after the level block's copy
     a.label("post_copy").abs(0x20, 0x80D7).b(0xA5, 0x10).br(0xD0, "repair")
