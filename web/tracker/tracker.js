@@ -123,6 +123,7 @@ function stepper(node, fn) {
 }
 // (an upgrade pick, "up:N": its picture from the manual's)
 const UPI = (v) => /^up:(\d+)$/.exec(v || "");
+// (owner 2026-11-28) old man rooms: their own picture (an old man between two fires), not the Dungeon card's
 const icon = (name, cls = "") => {
   const m = UPI(name);
   return el("img", { src: m ? `../manual/img/up_${m[1].padStart(2, "0")}.png` : `img/${name}.png`, className: `px ${cls}`, alt: "", draggable: false });
@@ -238,7 +239,7 @@ function renderOM() {
     const name = o.item ? optName(OM_ITEMS, o.item) : null;
     const b = el("button", { type: "button", className: "om" + (lit ? " on" : "") + (o.item ? " took" : ""),
       title: `Level ${n} old man` + (name ? `: took ${name}` : lit ? ": found" : ": not found yet") });
-    b.append(el("span", { className: "n", textContent: n }), icon(o.item || "cardD", o.item ? "it" : "man"));
+    b.append(el("span", { className: "n", textContent: n }), icon(o.item || "oldman", o.item ? "it" : "man"));
     b.onclick = (e) => { e.stopPropagation(); openOM(n, b); };
     box.append(b);
   }
@@ -832,7 +833,7 @@ const ART = {
   stair: '<path class="st" d="M20 80 H40 V62 H58 V44 H76 V26 H86 V80 Z"/>',
 };
 function roomArt(kind) {
-  if (kind === "O") return el("img", { src: "img/cardD.png", className: "rk px", alt: "Old man", draggable: false });
+  if (kind === "O") return el("img", { src: "img/oldman.png", className: "rk px", alt: "Old man", draggable: false });
   // (1.0, owner 2026-11-28) Ganon's and Zelda's rooms (and the one room a game with each one's layout): their faces
   if (kind === "ganon" || kind === "zelda")
     return el("img", { src: `img/en_${kind}.png`, className: "rk px", alt: kind === "ganon" ? "Ganon's room" : "Zelda's room", draggable: false });
@@ -1364,7 +1365,7 @@ function renderSide() {
     });
     const o = S.om[lv] || {};
     sbtn("om" + (o.item ? " on" : ""), `Level ${lv} old man` + (o.item ? ": took " + optName(OM_ITEMS, o.item) : ""),
-      [icon(o.item || "cardD")], (b) => openOMRoom(lv, b));
+      [icon(o.item || "oldman")], (b) => openOMRoom(lv, b));
     // (1.0) the blue potion room: the item deck's, like the cellars (an old save's "taken": the blue potion)
     if (sd.pot === true) sd.pot = "potion1";
     sbtn("pot" + (sd.pot ? " on filled" : ""), "Potion room (the deck's item)" + (sd.pot ? ": " + optName(ARMOS_OPTS, sd.pot) : ""),
@@ -1392,7 +1393,7 @@ function renderSide() {
     slot(0); slot(1);
     const o9 = S.om[9] || {};                     // (1.0) level 9's old man's choice
     sbtn("om" + (o9.item ? " on" : ""), "Level 9 old man" + (o9.item ? ": took " + optName(OM_ITEMS, o9.item) : ""),
-      [icon(o9.item || "cardD")], (b) => openOMRoom(9, b));
+      [icon(o9.item || "oldman")], (b) => openOMRoom(9, b));
     sbtn("boss" + (sd.ganon ? " on" : ""), "Ganon", [icon("en_ganon")], () => { sd.ganon = !sd.ganon; save(); });
     sbtn("boss" + (sd.zelda ? " on" : ""), "Zelda", [icon("en_zelda")], () => { sd.zelda = !sd.zelda; save(); });
   }
