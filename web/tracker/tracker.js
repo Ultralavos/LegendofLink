@@ -816,8 +816,8 @@ function renderQuest() {
   }
   // the pencil (a quest): every level 1-9 that quest, each named its own level's nickname (its outline on its map);
   // again: those names off
-  if (isShrine(k)) return;
-  const on = !["lol", "custom"].includes(cur) && S.autoq === cur;
+  // (owner 2026-11-28) a shrine: the pencil's place kept (hidden), so the row and the panel keep their size
+  const on = !isShrine(k) && !["lol", "custom"].includes(cur) && S.autoq === cur;
   const pen = el("button", { type: "button", className: "qbtn pen" + (on ? " cur" : ""), disabled: cur === "lol" || cur === "custom",
     title: cur === "lol" || cur === "custom" ? "Pick a quest (1Q-4Q) to fill in its levels" : on ? `Clear the ${cur.toUpperCase()} outlines`
       : `Put all nine ${cur.toUpperCase()} outlines on their maps`, ariaPressed: String(on), ariaLabel: "Fill in the quest's levels" });
@@ -831,6 +831,7 @@ function renderQuest() {
     }
     S.autoq = on ? null : cur; S.qlast = cur; save(); renderAll();
   };
+  if (isShrine(k)) { pen.disabled = true; pen.style.visibility = "hidden"; pen.tabIndex = -1; pen.ariaHidden = "true"; }
   box.append(pen);
 }
 function renderNicknames() {
