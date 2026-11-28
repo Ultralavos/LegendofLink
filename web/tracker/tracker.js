@@ -315,6 +315,9 @@ function renderUps() {
   });
 }
 $("up-all").addEventListener("change", renderUps);
+// (owner 2026-11-28) Upgrade mix: beside the upgrades (was the dungeons' UG button): an UG choice in the item spots'
+// pickers (old men, item stairs, floor items, prizes, the coast and caves)
+$("up-mix").addEventListener("change", (e) => { S.ug = e.target.checked; save(); renderAll(); });
 
 // ---------------------------------------------------------------- overworld
 const MARK = Object.fromEntries(MARKS.map((m) => [m[0], m]));
@@ -1127,10 +1130,6 @@ function renderQuest() {
   }
   // the pencil (a quest): every level 1-9 that quest, each named its own level's nickname (its outline on its map);
   // again: those names off
-  const ug = el("button", { type: "button", className: "qbtn ugt" + (S.ug ? " cur" : ""), textContent: "UG",
-    title: "Upgrade mix: an UG choice in the item spots' pickers (old men, item stairs, floor items, prizes)", ariaPressed: String(!!S.ug) });
-  ug.onclick = () => { S.ug = !S.ug; save(); renderAll(); };
-  box.append(ug);
   if (isShrine(k)) return;
   const on = !["lol", "custom"].includes(cur) && S.autoq === cur;
   const pen = el("button", { type: "button", className: "qbtn pen" + (on ? " cur" : ""), disabled: cur === "lol" || cur === "custom",
@@ -1357,6 +1356,7 @@ function renderCounters() {
   counter("bombups", "bombs", "Bomb upgrades", () => S.bombups, (v) => { S.bombups = v; }, 0, 3);
 }
 function renderAll() {
+  if ($("up-mix")) $("up-mix").checked = !!S.ug;
   renderItems(); renderCounters(); renderCaveItems();
   renderTri(); renderUps(); renderMap(); renderBrushes(); renderDun(); renderSide(); tick();
 }
