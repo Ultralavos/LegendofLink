@@ -70,7 +70,7 @@ def mixed():
                 continue
             assert not result.staged.red_wizzrobe_overworld
             apply_groups(gw, result)
-            _shuffle_overworld(gw, rng)         # (after the redraw is written: its picks go by screen number)
+            _shuffle_overworld(gw, rng, clean)  # (after the redraw is written: its picks go by screen number)
             patch = serialize_game_world(gw, original_bins_from_rom(canvas))
             image = bytearray(canvas)
             patch.apply(image)
@@ -85,7 +85,10 @@ def mixed():
 KEEP_OW = (0x11, 0x21, 0x22)            # Zora, the Ghinis: never moved (owner 2026-11-24)
 
 
-def _shuffle_overworld(gw, rng):
+ZORA_ATTR = 0x18410                    # LevelBlockOW table A (file): a screen's $08 bit - Zoras rise from its water
+
+
+def _shuffle_overworld(gw, rng, clean=None):
     """(owner 2026-11-24) The overworld screens' monsters dealt to other screens: ZORA's Shuffle Overworld Monsters
     (its forward walk and barred placements: no blue moblin on the bracelet screens, peahats / leevers where they'd
     stick), with every screen that holds a Zora or a Ghini kept as it is; screens without monsters keep none."""
@@ -98,10 +101,15 @@ def _shuffle_overworld(gw, rng):
             if OWM._monster_byte(ow, s.screen_num) not in OWM.EXCLUDED_MONSTER_BYTES and not keep(s.screen_num)]
     pairs = [OWM.MonsterPair(ow.screens[x].enemy_spec, ow.screens[x].enemy_quantity) for x in cand]
     n = len(pairs)
+    # (owner 2026-11-28, seeded games) no peahats where Zoras rise: they share the Zora's sprite palette, which the
+    # screen loads for its monsters (the Zora took the peahats' colors)
+    import lol_fixed
+    zoras = {x for x in range(128) if clean[ZORA_ATTR + x] & 0x08} if clean is not None and lol_fixed.FIXED else set()
+    barred = lambda p, x: OWM._is_barred(gw, p, x) or (x in zoras and OWM._holds(gw, p, OWM.PEAHAT_VALUE))
     for pos in range(n):
         for _ in range(200):
             other = pos + rng.below(n - pos)
-            if not (OWM._is_barred(gw, pairs[pos], cand[other]) or OWM._is_barred(gw, pairs[other], cand[pos])):
+            if not (barred(pairs[pos], cand[other]) or barred(pairs[other], cand[pos])):
                 break
         else:
             other = pos
