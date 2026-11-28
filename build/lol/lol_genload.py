@@ -848,6 +848,10 @@ def hint_lines():
         u = re.search(r"\[(?:only with|about) the upgrade (.*?)\]", m.group(2))
         if u and not T.in_pool(u.group(1)):
             continue
+        if "[1.0]" in m.group(2):           # (owner 2026-11-28) seeded games only
+            import lol_v10
+            if not lol_v10.ON:
+                continue
         (fun if "[fun]" in m.group(2) else keep).append(m)
     seed = int(os.environ.get("LOL_SET_SEED") or os.environ.get("LOL_SEED") or 0)
     rng = random.Random(seed * 7919 + 0x4E7)

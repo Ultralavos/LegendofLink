@@ -91,3 +91,20 @@ Fun (2026-11-25):
 
 Digdoggers (2026-11-26):
 58. Music will only make some Digdoggers hangry
+
+The rest of the upgrades (owner 2026-11-28, drafted by Claude; [1.0]: seeded games only):
+59. Sword beams fly from your blade at any health   [about the upgrade beams] [1.0]
+60. Regeneration heals you while you stay unhurt   [about the upgrade regen] [1.0]
+61. Sword mastery makes every swing hit harder   [about the upgrade sword mastery] [1.0]
+62. A bombsmith's blast opens locked doors, no key needed   [about the upgrade bombsmith] [1.0]
+63. The potion pouch holds up to four doses   [about the upgrade potion pouch] [1.0]
+64. Drink a bat potion and let the bats do the fighting   [about the upgrade bat potion] [1.0]
+65. Bow mastery arrows pierce Wizzrobes, Gleeok and Patra   [about the upgrade bow mastery] [1.0]
+66. With Ganon visible, the pig has nowhere to hide   [about the upgrade ganon visible] [1.0]
+67. Slow fireballs give you time to step aside   [about the upgrade slow fireballs] [1.0]
+68. An unlimited blue candle burns as often as you like   [about the upgrade unlimited candle] [1.0]
+69. The map master knows every dungeon from the start   [about the upgrade map master] [1.0]
+70. Boomerang mastery makes your boomerang hurt, not just stun   [about the upgrade boomerang mastery] [1.0]
+71. A bookworm learns twice as much from every book   [about the upgrade bookworm] [1.0]
+72. The heavy bracelet moves rocks too heavy for others   [about the upgrade heavy bracelet] [1.0]
+73. The song of discovery finds places others miss   [about the upgrade song of discovery] [1.0]
