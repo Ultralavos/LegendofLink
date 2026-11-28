@@ -477,13 +477,14 @@ textarea, input, select { -webkit-user-select: text; user-select: text; -webkit-
 img { -webkit-user-drag: none; }
 
 /* (owner 2026-11-28) the cave items row: coast, 4- and 8-triforce caves */
-.cvrow { display: flex; gap: 8px; }
-.cvbox { position: relative; width: 52px; height: 58px; padding: 2px 0 0; background: #0b0b10; border: 2px solid var(--line);
+.cvrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.cvbox { position: relative; flex: 1 1 0; min-width: 0; max-width: 52px; height: 58px; padding: 2px 0 0; background: #0b0b10; border: 2px solid var(--line);
   border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--muted); }
 .cvbox img { width: 30px; height: 30px; object-fit: contain; }
 .cvbox.seen img { filter: grayscale(1); opacity: .55; }
 .cvbox.on { border-color: var(--accent); }
-.cvbox .cvl { font: bold 13px ui-monospace, monospace; line-height: 30px; }
+.cvbox .cvl { font: bold 13px ui-monospace, monospace; margin: auto 0; white-space: nowrap; overflow: hidden; max-width: 100%; }
+.cvbox img { max-width: 90%; }
 .cvbox small { font-size: 10px; }
 .psub { color: var(--muted); font-size: 12px; margin: 8px 0 4px; }
 .omi.sel.seen img { filter: grayscale(1); opacity: .6; }

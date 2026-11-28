@@ -549,7 +549,7 @@ function renderCaveItems() {
     const c = S.cv[k];
     const b = el("button", { type: "button", className: "cvbox" + (c && c.img ? (c.taken ? " on" : " seen") : ""),
       title: title + (c && c.img ? `: ${optName(ARMOS_OPTS, c.img) || "an upgrade"} (${c.taken ? "taken" : "seen"})` : "") },
-      [c && c.img ? icon(c.img) : el("span", { className: "cvl", textContent: label }), el("small", { textContent: label })]);
+      c && c.img ? [icon(c.img), el("small", { textContent: label })] : [el("span", { className: "cvl", textContent: label })]);   // (the name once)
     b.onclick = (e) => { e.stopPropagation(); openCvPick(k, title, b); };
     b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openCvPick(k, title, b); };
     box.append(b);
