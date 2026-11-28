@@ -3,6 +3,7 @@ gives the silver arrows once he has all 8 (2026-11-25: the first item he can use
 arrows, magic key, book, sword, ring, bow, ladder, recorder, bracelet, raft, wand - else a red potion). The caves' heart check (bank 1 $88FC: LDY #$40 or #$B0 / CPY HeartValues)
 counts the triforce pieces instead. Their old men get their own texts (quotes 5 and 15: the door repair's and the
 expensive shop's, both unused now that those caves are shops)."""
+import os
 import sys
 from lol_af import Asm, BANK, place, patch
 
@@ -15,6 +16,19 @@ TEXTS = {5: ["DO YOU HAVE 4", "TRIFORCES YET?"],
          15: ["YOU CAN HAVE THESE ONCE", "YOU HAVE ALL 8 TRIFORCES"]}
 CAVE_TEXT = {WHITE_CAVE: 5, MAGIC_CAVE: 15}
 SILVER_ARROWS = 0x09
+
+
+# (1.0, owner 2026-11-28) level 9's triforce-check old man: "usually I'm gone, ..." with N, the triforce pieces level 9
+# asks for: 8 (LOL_TRI9: for a page setting later). His text in bank 1's free run below lol_rodsong's COMMON ($BEBD).
+L9_TEXT_AT, L9_TEXT_END = 0xBE20, 0xBEBD
+
+
+def tri9_need():
+    return int(os.environ.get("LOL_TRI9", "8"))
+
+
+def l9_lines():
+    return ["USUALLY I'M GONE. MOST", "WAIT TO COME HERE WITH", f"{tri9_need()} TRIFORCE PIECES."]
 
 
 def apply(rom: bytearray, notes: list) -> None:
@@ -57,4 +71,11 @@ def apply(rom: bytearray, notes: list) -> None:
     w = CAVE_WARES + 3 * MAGIC_CAVE + 1
     assert rom[w] & 0x3F == 0x03 and rom[CAVE_WARES + 3 * WHITE_CAVE + 1] & 0x3F == 0x02
     rom[w] = (rom[w] & 0xC0) | SILVER_ARROWS
+    if V10.ON:                                 # (1.0, owner 2026-11-28) level 9's triforce-check old man (quote 34)
+        q9 = Asm(L9_TEXT_AT)
+        q9.b(*_encode_quote(base.centered(l9_lines())))
+        q9b = q9.bytes()
+        assert L9_TEXT_AT + len(q9b) <= L9_TEXT_END, len(q9b)
+        place(rom, 1, L9_TEXT_AT, q9b)
+        rom[QUOTE_PTRS + 2 * 34:QUOTE_PTRS + 2 * 34 + 2] = bytes([L9_TEXT_AT & 0xFF, L9_TEXT_AT >> 8])
     notes.append(f"sword caves: white sword cave at {need4} triforces, the 8-triforce cave's list at {V10.tri8_count() if V10.ON else 8} ({len(code)} + {len(tcode)} bytes)")
