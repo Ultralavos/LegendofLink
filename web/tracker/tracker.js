@@ -673,7 +673,9 @@ function openShop(s, cell) {
   p.append(el("div", { className: "ptitle", textContent: `${"ABCDEFGH"[s >> 4]}${(s & 15) + 1}: shop, what did you buy?` }));
   const grid = el("div", { className: "omgrid" });
   for (const [img, name, gives] of SHOP_WARES) {
-    const b = el("button", { type: "button", className: "omi" + (S.owBuy[s] === img ? " sel" : ""), title: name }, [icon(img)]);
+    // (owner 2026-11-28) the bomb upgrade: a big plus on it (not the plain bombs)
+    const b = el("button", { type: "button", className: "omi" + (S.owBuy[s] === img ? " sel" : "") + (img === "bombs" ? " plus" : ""), title: name },
+      img === "bombs" ? [icon(img), el("b", { className: "bplus", textContent: "+" })] : [icon(img)]);
     const buy = (e) => {
       if (e) e.preventDefault();
       S.owBuy[s] = img; S.owX[s] = 1; if (gives) grant("shop:" + s, gives); else revoke("shop:" + s);

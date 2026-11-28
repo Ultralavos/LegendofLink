@@ -507,3 +507,7 @@ img { -webkit-user-drag: none; }
 body.stream .dblk { flex-basis: 40px; gap: 4px; } body.stream .dblk .sbox { width: 40px; height: 40px; }
 body.stream .blkhead { margin-top: 5px; font-size: 10px; } body.stream .blkhead .sub { display: none; }
 body.stream .blklist { gap: 4px; } body.stream .blki { border-width: 1px; padding: 3px; } body.stream .blkn { font-size: 10px; min-height: 12px; }
+/* (owner 2026-11-28) the shop's bomb upgrade: a big plus over the bomb */
+.omi.plus { position: relative; }
+.omi .bplus { position: absolute; right: -1px; bottom: -6px; font: 900 26px/1 system-ui, sans-serif; color: var(--green);
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000; pointer-events: none; }
