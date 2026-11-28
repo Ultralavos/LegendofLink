@@ -643,7 +643,11 @@ def decoder(groups, ptr_table, maps, info):
     a.abs(0x20, "prng").b(0xC9, DROP_EMPTY).br(0x90, "pr_no")
     a.abs(0x20, "prng").b(0xA0, 0x00)
     a.label("pr_t").abs(0xD9, "rthr").br(0x90, "pr_it").b(0xC8, 0xC0, len(DROPS)).br(0xD0, "pr_t")
-    a.label("pr_no").b(0xA9, 0x03).abs(0x9D, ATTR[4]).br(0xD0, "pr_d")
+    a.label("pr_no").b(0xA9, 0x03).abs(0x9D, ATTR[4])
+    if V10.ON:                          # (owner 2026-11-28) nothing there, so no drop either: $03 ("nothing") dropped is
+        a.abs(0xBD, ATTR[5]).b(0x29, 0x07, 0xC9, G.T_ALL_DEAD_ITEM).br(0xD0, "pr_d")   # the magical sword. All dead only
+        a.abs(0xBD, ATTR[5]).b(0x29, 0xF8, 0x09, G.T_ALL_DEAD).abs(0x9D, ATTR[5])
+    a.br(0xD0, "pr_d")                  # (A: $03, or the trigger byte | 1: never 0)
     a.label("pr_it").abs(0xB9, "rtab").abs(0x20, "pl_put")
     a.label("pr_d").b(0x68, 0xA8)
     a.label("px_n").b(0xC8).abs(0xCC, S_N).br(0xF0, "pr_x").abs(0x4C, "pr_l")
