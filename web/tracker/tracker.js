@@ -1130,8 +1130,8 @@ function renderQuest() {
   }
   // the pencil (a quest): every level 1-9 that quest, each named its own level's nickname (its outline on its map);
   // again: those names off
-  if (isShrine(k)) return;
-  const on = !["lol", "custom"].includes(cur) && S.autoq === cur;
+  // (owner 2026-11-28) a shrine: the pencil's place kept (hidden), so the row and the panel keep their size
+  const on = !isShrine(k) && !["lol", "custom"].includes(cur) && S.autoq === cur;
   const pen = el("button", { type: "button", className: "qbtn pen" + (on ? " cur" : ""), disabled: cur === "lol" || cur === "custom",
     title: cur === "lol" || cur === "custom" ? "Pick a quest (1Q-4Q) to fill in its levels" : on ? `Clear the ${cur.toUpperCase()} outlines`
       : `Put all nine ${cur.toUpperCase()} outlines on their maps`, ariaPressed: String(on), ariaLabel: "Fill in the quest's levels" });
@@ -1145,6 +1145,7 @@ function renderQuest() {
     }
     S.autoq = on ? null : cur; S.qlast = cur; save(); renderAll();
   };
+  if (isShrine(k)) { pen.disabled = true; pen.style.visibility = "hidden"; pen.tabIndex = -1; pen.ariaHidden = "true"; }
   box.append(pen);
 }
 function renderNicknames() {
@@ -1281,6 +1282,51 @@ function sidePick(btn, title, opts, cur, pick, clear, tier = null) {
   p.style.left = Math.max(8, Math.min(r.left - host.left - w + r.width, host.width - w - 8)) + "px";
   p.style.top = (r.bottom - host.top + 4) + "px";
 }
+// (owner 2026-11-28) BLOCKED: three boxes at the bottom of a level's / shrine's side column, each the item that
+// blocks Link there (S.side[k].blk); the Blocked list under the Cave items shows each item's levels and shrines
+const BLOCKERS = [["ladder", "Ladder"], ["recorder", "Recorder"], ["bow", "Bow"], ["key", "Key"], ["bomb", "Bomb"],
+  ["sword1", "Sword"], ["bait", "Bait"]];
+function blockPick(k, i, ev) {
+  const sd = S.side[k], cur = sd.blk[i];
+  const p = $("rpick"); rpicking = -3; p.replaceChildren();
+  p.append(el("div", { className: "ptitle", textContent: `${/\d/.test(k) ? "Level" : "Shrine"} ${k}: blocked by` }));
+  const grid = el("div", { className: "omgrid" });
+  const set = (v) => { sd.blk[i] = v; save(); closeRoomItems(); renderSide(); renderBlocked(); };
+  for (const [img, name] of BLOCKERS) {
+    const b = el("button", { type: "button", className: "omi" + (cur === img ? " sel" : ""), title: name }, [icon(img)]);
+    b.onclick = (e) => { e.stopPropagation(); set(cur === img ? null : img); };
+    grid.append(b);
+  }
+  const none = el("button", { type: "button", className: "wide quiet", textContent: "Clear" });
+  none.onclick = (e) => { e.stopPropagation(); set(null); };
+  p.append(grid, el("div", { className: "prow" }, [none]));
+  p.hidden = false;
+  const host = p.parentElement.getBoundingClientRect();
+  const w = Math.min(260, host.width - 16);
+  p.style.width = w + "px";
+  p.style.left = Math.max(8, Math.min(ev.clientX - host.left - w / 2, host.width - w - 8)) + "px";
+  p.style.top = (ev.clientY - host.top - p.offsetHeight) + "px";      // (its bottom at the pointer)
+}
+function blockedGroup(k, sd) {
+  sd.blk = sd.blk || [null, null, null];
+  const g = $("dblk"); g.replaceChildren(el("div", { className: "slabel blk", textContent: "BLOCKED" }));
+  sd.blk.forEach((v, i) => {
+    const b = el("button", { type: "button", className: "sbox blank" + (v ? " on filled" : ""),
+      title: "Blocked" + (v ? " by: " + optName(BLOCKERS, v) : "") }, v ? [icon(v)] : []);
+    b.onclick = (e) => { e.stopPropagation(); blockPick(k, i, e); };
+    b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); sd.blk[i] = null; save(); renderSide(); renderBlocked(); };
+    g.append(b);
+  });
+}
+function renderBlocked() {
+  const box = $("blkitems"); if (!box) return;
+  box.replaceChildren();
+  for (const [img, name] of BLOCKERS) {
+    const at = DUNGEONS.filter((k) => ((S.side || {})[k] || {}).blk && S.side[k].blk.includes(img));
+    box.append(el("div", { className: "blkrow" + (at.length ? " on" : ""), title: name + (at.length ? ": blocks " + at.join(", ") : "") },
+      [el("div", { className: "blki" }, [icon(img)]), el("span", { className: "blkn", textContent: at.join(" ") })]));
+  }
+}
 function stairArt() {
   const a = roomArt("stair"); a.classList.add("sstair"); return a;
 }
@@ -1303,6 +1349,7 @@ function renderSide() {
       }, () => { sd.prize = null; revoke(`side:${k}:prize`); S.shrines = S.shrines.filter((x) => x !== k); save(); }, 2);
     };
     box.append(b);
+    blockedGroup(k, sd);
     return;
   }
   const sbtn = (cls, title, kids, click) => {
@@ -1349,6 +1396,7 @@ function renderSide() {
     sbtn("boss" + (sd.ganon ? " on" : ""), "Ganon", [icon("en_ganon")], () => { sd.ganon = !sd.ganon; save(); });
     sbtn("boss" + (sd.zelda ? " on" : ""), "Zelda", [icon("en_zelda")], () => { sd.zelda = !sd.zelda; save(); });
   }
+  blockedGroup(k, sd);
 }
 
 function renderCounters() {
@@ -1357,7 +1405,7 @@ function renderCounters() {
 }
 function renderAll() {
   if ($("up-mix")) $("up-mix").checked = !!S.ug;
-  renderItems(); renderCounters(); renderCaveItems();
+  renderItems(); renderCounters(); renderCaveItems(); renderBlocked();
   renderTri(); renderUps(); renderMap(); renderBrushes(); renderDun(); renderSide(); tick();
 }
 // (owner 2026-11-27) every tracker window open in this browser shows the same run: another window's save arrives here
