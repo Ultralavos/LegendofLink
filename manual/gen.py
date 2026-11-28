@@ -161,7 +161,7 @@ P(f'''<section class="page"><h1 class="band">BUILDING YOUR GAME</h1>
 <dt>Dungeon set</dt><dd>Where the dungeon shapes come from: Legend of Link's own maps, the 1st, 2nd, 3rd or 4th Quest shapes, random shapes, Chaos (any four grids; any design can be any level or shrine, levels 7-9 at least 25 rooms) or Mixed (seeded: one quest's levels 1-6 and another's levels 7-9, the shrines from Legend of Link maps or a third quest's levels 1-6; unseeded: each level from any set). Otherwise shrines use Legend of Link maps or random shapes.</dd>
 <dt>Race Rom</dt><dd>Scrambles the map, dungeon and cave data inside the ROM, so map viewers and ROM tools can't show the seed. Race Roms get their own seed code.</dd>
 <dt>Mix enemy groups</dt><dd>Deals the enemies into new groups, so new mixes of enemies meet in dungeons and on the overworld.</dd>
-<dt>Upgrade mix</dt><dd>Upgrades turn up outside the upgrade caves too: one in the item deck, and more from old men, shrine prizes, Level 9 and the triforce caves. Link still keeps at most three. Seeded games only.</dd>
+<dt>Upgrade mix</dt><dd>Upgrades turn up outside the upgrade caves too: one in the item deck, and more from old men, shrine prizes, Level 9 and the triforce caves. Link still keeps at most three, and there are only <b>two</b> upgrade caves. Seeded games only.</dd>
 <dt>Unseeded</dt><dd>The old way: each new file deals its own dungeons and caves inside the game.</dd>
 </dl>
 <p>Press <b>Build</b> and download either the finished game or an IPS patch.</p>
@@ -349,7 +349,7 @@ P(f'''<section class="page"><h1 class="band">OLD MEN CARDS AND XP BAGS</h1>
 # ---------------- upgrade caves
 P(f'''<section class="page"><h1 class="band">UPGRADE CAVES</h1>
 {shot("img/upcave.png", "An upgrade cave: one upgrade from each tier.", "mid")}
-<p>Three caves on the overworld sell <b>upgrades</b> for rupees. Each seed picks up to 10 upgrades per tier for its shops.</p>
+<p>Three caves on the overworld sell <b>upgrades</b> for rupees (with Upgrade mix on, only two). Each seed picks up to 10 upgrades per tier for its shops.</p>
 <ul>
 <li>Each cave offers one upgrade from each <b>tier</b>: tier 1 (25-50 rupees), tier 2 (75-125) and tier 3 (150-200).</li>
 <li>The first time Link enters a cave, it takes the next upgrade in each tier's line that he can use. Those three stay in that cave from then on.</li>
