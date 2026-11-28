@@ -430,7 +430,7 @@ P(f'''<section class="page"><h1 class="band">OLD MEN'S HINTS AND TIPS</h1>
 <li>Something is under the push block east of the waterfall.</li>
 <li>Orange Gibdos are fast!</li>
 <li>Blue Pols Voice can only be damaged with bombs.</li>
-<li>Have you ever tried to poison that meat you have?</li>
+<li>Have you ever tried poisoning the meat?</li>
 <li>Grow too strong and Gleeok sees red.</li>
 <li>The letter is rumored to exist. If you ever find it, take it back where it belongs.</li>
 </ul>

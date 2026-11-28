@@ -848,17 +848,50 @@ def hint_lines():
         u = re.search(r"\[(?:only with|about) the upgrade (.*?)\]", m.group(2))
         if u and not T.in_pool(u.group(1)):
             continue
-        if "[1.0]" in m.group(2):           # (owner 2026-11-28) seeded games only
-            import lol_v10
-            if not lol_v10.ON:
-                continue
+        import lol_v10
+        if "[1.0]" in m.group(2) and not lol_v10.ON:       # (owner 2026-11-28) seeded games only
+            continue
+        if "[unseeded]" in m.group(2) and lol_v10.ON:      # (owner 2026-11-28) unseeded games only
+            continue
         (fun if "[fun]" in m.group(2) else keep).append(m)
+    import lol_v10
+    if lol_v10.ON:                      # (owner 2026-11-28) the upgrade hints: the top 5 of each tier's line, one each
+        keep = [m for m in keep if not re.search(r"\[(?:only with|about) the upgrade ", m.group(2))
+                or _upname(m.group(2)) in hint_upgrades()]
+        seen = set()
+        keep = [m for m in keep if not _upname(m.group(2)) or not (_upname(m.group(2)) in seen or seen.add(_upname(m.group(2))))]
     seed = int(os.environ.get("LOL_SET_SEED") or os.environ.get("LOL_SEED") or 0)
     rng = random.Random(seed * 7919 + 0x4E7)
     pick = rng.sample(range(len(fun)), min(len(fun), max(HINT_MIN_FUN, HINT_TOTAL - len(keep))))
     chosen = keep + [fun[i] for i in pick]
     out = [m.group(2) for m in sorted(chosen, key=lambda m: int(m.group(1)))]
     _CACHE["hl"] = out
+    return out
+
+
+def _upname(t):
+    import re
+    u = re.search(r"\[(?:only with|about) the upgrade (.*?)\]", t)
+    return u.group(1) if u else None
+
+
+HINTS_PER_TIER = 5
+
+
+def hint_upgrades():
+    """(1.0, owner 2026-11-28) the upgrades the hints tell of: the top HINTS_PER_TIER of each tier's line (the seed's
+    order) that have a quote."""
+    import re
+    import lol_uptable as T
+    have = set()
+    for l in open(HINTS_FILE):
+        n = _upname(l)
+        if n and ("[unseeded]" not in l):
+            have.add(n)
+    names = [r[0] for r in T.ROWS]
+    out = set()
+    for tier in T.TIERS:
+        out |= set([names[k] for k in tier if names[k] in have][:HINTS_PER_TIER])
     return out
 
 
@@ -902,7 +935,10 @@ def hint_conds():
     for t in hint_lines():
         c = re.search(r"\[only with (.*?)\]", t)
         ab = re.search(r"\[(?:about|only with) the upgrade (.*?)\]", t)
-        if ab and T.index(ab.group(1)) in first3:     # (owner 2026-11-24) the first 3 of its line: from the start
+        import lol_v10
+        if ab and lol_v10.ON:                          # (1.0, owner 2026-11-28) no conditions: from the start
+            out.append((0x0600, 0, 0))
+        elif ab and T.index(ab.group(1)) in first3:     # (owner 2026-11-24) the first 3 of its line: from the start
             out.append((0x0600, 0, 0))
         elif ab:
             # (owner 2026-11-24) an upgrade past the first 3 of its line: once a cave has taken it (its place's
