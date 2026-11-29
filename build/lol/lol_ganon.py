@@ -74,6 +74,8 @@ def apply(rom: bytearray, notes: list) -> None:
     global BEST
     BEST = BEST_OF(best)
 
+    import lol_fixed
+
     def code(o):
         a = Asm(o)
         a.label("gan").abs(0xAD, HARD).br(0xD0, "g_on").abs(0xAD, HVE).b(0xC9, AT).br(0xB0, "g_on").b(0x60)
@@ -81,7 +83,12 @@ def apply(rom: bytearray, notes: list) -> None:
         a.b(0xA9, FIRST & 0xFF).abs(0x8D, TL).b(0xA9, FIRST >> 8).abs(0x8D, TH)
         a.b(0xA9, 0x00, 0xA0, 0x0B)
         a.label("g_c0").abs(0x99, MK).b(0x88).br(0x10, "g_c0")
-        a.label("g_same").b(0xA9, BEST).abs(0x8D, SPT)
+        if lol_fixed.FIXED:
+            # (seeded, 2026-11-29) his room shows level 9's own group's monsters (the level's enemy group, REC9
+            # bits 2-3), as its other rooms: the strongest of that group (a Mix deal's included)
+            a.label("g_same").abs(0xAD, REC9).b(0x4A, 0x4A, 0x29, 0x03, 0xA8).abs(0xB9, "g_best").abs(0x8D, SPT)
+        else:
+            a.label("g_same").b(0xA9, BEST).abs(0x8D, SPT)
         a.abs(0xAD, 0x0445).b(0xC9, 0x02).br(0xD0, "g_r")                   # (phase 2: the fight)
         a.abs(0xBD, 0x042C).br(0xD0, "g_kill")                               # (his dying count running)
         # the count (marks of the dead cleared)
@@ -107,6 +114,8 @@ def apply(rom: bytearray, notes: list) -> None:
         a.label("g_kl").abs(0xB9, MK).br(0xF0, "g_kn").abs(0xB9, 0x034F).abs(0xCD, SPT).br(0xD0, "g_kn")
         a.abs(0xB9, 0x0405).b(0x29, 0x10).br(0xD0, "g_kn").b(0xA9, 0x11).abs(0x99, 0x0405)
         a.label("g_kn").b(0x88).br(0xD0, "g_kl").b(0x60)
+        if lol_fixed.FIXED:
+            a.label("g_best").b(*best)
         a.label("sx").b(*[x for x, _ in SPOTS])
         a.label("sy").b(*[y for _, y in SPOTS])
         return a
@@ -136,7 +145,7 @@ def apply(rom: bytearray, notes: list) -> None:
     s = Asm(s4).b(*V.far(3, L["gan"])).abs(0x4C, old)
     place(rom, 4, s4, s.bytes())
     rom[ut:ut + 2] = bytes([s4 & 0xFF, s4 >> 8])
-    notes.append(f"Ganon's guards (16 containers / hard): ${BEST:02X} every {PERIOD} frames (first {FIRST}) (bank 3 ${at:04X}, stub bank 4 ${s4:04X})")
+    notes.append(f"Ganon's guards (16 containers / hard): " + (f"level 9's group's strongest {' '.join(f'${b:02X}' for b in best)}" if lol_fixed.FIXED else f"${BEST:02X}") + f" every {PERIOD} frames (first {FIRST}) (bank 3 ${at:04X}, stub bank 4 ${s4:04X})")
 
 
 # ---------------- the owner's test build (LOL_DEBUG_GANON=1; never the page's) ----------------
