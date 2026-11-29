@@ -821,7 +821,7 @@ const RENEMIES = [["dig", "en_digdogger.png", "Digdogger"], ["gohma", "en_gohma.
   ["wiz", "en_wizzrobe.png", "Blue Wizzrobes"], ["nut", "en_darknut.png", "Blue Darknuts"], ["dod", "en_dodongo.png", "Dodongos"]];
 // a room's kind (right-click with the Room brush): a plain room, three moats, the old man, item stairs, numbers 1-8
 const RKINDS = [["blank", "Blank room"], ["vmoat", "Vertical moat"], ["hmoat", "Horizontal moat"], ["hmoat2", "Double horizontal moat"],
-  ["chevy", "Chevy moat"], ["circle", "Square moat"], ["hchute", "Horizontal chute"], ["vchute", "Vertical chute"],
+  ["chevy", "Chevy moat"], ["circle", "Circle moat"], ["hchute", "Horizontal chute"], ["vchute", "Vertical chute"],
   ["O", "Old man"], ["ganon", "Ganon's room"], ["zelda", "Zelda's room"], ["stair", "Item stairs"], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ["n" + n, String(n)]), ["q", "?"], ["x", "Remove room"]];
 const ART = {
   // (owner 2026-11-27) the moats as the rooms have them: the vertical one east of the middle, the horizontal one
@@ -956,7 +956,7 @@ function renderDun() {
   drawShape();
 }
 function openRoomItems(i, cell, enemies = false) {
-  const p = $("rpick"), d = dun(S.cur); rpicking = i; p.replaceChildren();
+  const p = $("rpick"), d = dun(S.cur); rpicking = i; rpickItems = !enemies; p.replaceChildren();
   const list = enemies ? RENEMIES : RITEMS, field = enemies ? "en" : "it";
   p.append(el("div", { className: "ptitle", textContent: `${"ABCDEFGH"[i >> 3]}${(i & 7) + 1}: ${enemies ? "enemy" : "item"}` }));
   const grid = el("div", { className: "rgrid" });
@@ -1053,12 +1053,29 @@ function openOMRoom(n, cell) {
   p.style.left = Math.max(8, Math.min(r.left - host.left, host.width - w - 8)) + "px";
   p.style.top = (r.bottom - host.top + 4) + "px";
 }
-function closeRoomItems() { $("rpick").hidden = true; rpicking = null; }
+let rpickItems = false, blkPicking = null;      // (the open window: a room's items; a BLOCKED box)
+function closeRoomItems() { $("rpick").hidden = true; rpicking = null; rpickItems = false; blkPicking = null; }
 document.addEventListener("click", (e) => { if (rpicking !== null && !$("rpick").contains(e.target)) closeRoomItems(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeRoomItems(); });
 // (owner 2026-11-29) hotkeys, for the square or room under the mouse. Overworld: 1-9 a level, A-D a shrine, S a shop,
-// U an upgrade cave (the same key again takes it off), X an X. Dungeon map: 1-8 a numbered stairs room, I item stairs
-// (again: a plain room). Not while typing, nor with Ctrl / Alt / Cmd.
+// U an upgrade cave (the same key again takes it off), X an X. Dungeon map: 1-8 a numbered stairs room, I item stairs,
+// G Ganon, Z Zelda, H / V a horizontal / vertical moat, O the circle moat, P "?", C Chevy (again: a plain room).
+// A room's item window open (mouse wheel): K key, B bomb, I item, P potion, T triforce, M map, C compass, R rupees.
+// A BLOCKED box: L ladder, R recorder, A bow, M bait, B bomb, K key, C combat. Not while typing, nor with Ctrl / Alt / Cmd.
+const ITEMKEYS = { K: "key", B: "bomb", I: "I", P: "potion", T: "tri", M: "map", C: "compass", R: "rupee5" };
+const KINDKEYS = { I: "stair", G: "ganon", Z: "zelda", H: "hmoat", V: "vmoat", O: "circle", P: "q", C: "chevy" };
+const BLKKEYS = { L: "ladder", R: "recorder", A: "bow", M: "bait", B: "bomb", K: "key", C: "sword1" };
+function itemHot(i, id) {
+  const d = dun(S.cur), c = d.cells[i] || {};
+  if (c.it === id) delete c.it; else { c.it = id; if (!c.r) c.r = 1; }
+  if (!c.r && !c.m && !c.it && !c.en) delete d.cells[i]; else d.cells[i] = c;
+  save(); closeRoomItems(); renderDun();
+}
+function blkHot(k, i, v) {
+  const sd = S.side[k]; if (!sd) return;
+  sd.blk = sd.blk || [null, null, null];
+  sd.blk[i] = sd.blk[i] === v ? null : v; save(); closeRoomItems(); renderSide(); renderBlocked();
+}
 let hover = null;
 function owHot(s, v) {
   if (S.ow[s] === v) { delete S.ow[s]; save(); renderMap(); renderAll(); return; }
@@ -1081,10 +1098,12 @@ function dunHot(i, k) {
   d.cells[i] = c; save(); closeRoomItems(); renderDun(); renderOM();
 }
 document.addEventListener("keydown", (e) => {
-  if (!hover || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  if ((!hover && rpicking === null) || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
   const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   const k = e.key.length === 1 ? e.key.toUpperCase() : "";
   if (!k) return;
+  if (rpicking !== null && rpicking >= 0 && rpickItems && ITEMKEYS[k]) { itemHot(rpicking, ITEMKEYS[k]); e.preventDefault(); return; }
+  if (blkPicking && BLKKEYS[k]) { blkHot(blkPicking.k, blkPicking.i, BLKKEYS[k]); e.preventDefault(); return; }
   if (hover.t === "ow") {
     const s = hover.s;
     if (/^[1-9]$/.test(k)) owHot(s, "L" + k);
@@ -1095,7 +1114,10 @@ document.addEventListener("keydown", (e) => {
     else return;
   } else if (hover.t === "dun") {
     if (/^[1-8]$/.test(k)) dunHot(hover.i, "n" + k);
-    else if (k === "I") dunHot(hover.i, "stair");
+    else if (KINDKEYS[k]) dunHot(hover.i, KINDKEYS[k]);
+    else return;
+  } else if (hover.t === "blk") {
+    if (BLKKEYS[k]) blkHot(hover.k, hover.i, BLKKEYS[k]);
     else return;
   } else return;
   e.preventDefault();
@@ -1336,10 +1358,10 @@ function sidePick(btn, title, opts, cur, pick, clear, tier = null) {
 // (owner 2026-11-28) BLOCKED: three boxes at the bottom of a level's / shrine's side column, each the item that
 // blocks Link there (S.side[k].blk); the Blocked list under the Cave items shows each item's levels and shrines
 const BLOCKERS = [["ladder", "Ladder"], ["recorder", "Recorder"], ["bow", "Bow"], ["key", "Key"], ["bomb", "Bomb"],
-  ["sword1", "Sword"], ["bait", "Bait"]];
+  ["sword1", "Combat"], ["bait", "Bait"]];
 function blockPick(k, i, ev) {
   const sd = S.side[k], cur = sd.blk[i];
-  const p = $("rpick"); rpicking = -3; p.replaceChildren();
+  const p = $("rpick"); rpicking = -3; blkPicking = { k, i }; p.replaceChildren();
   p.append(el("div", { className: "ptitle", textContent: `${/\d/.test(k) ? "Level" : "Shrine"} ${k}: blocked by` }));
   const grid = el("div", { className: "omgrid" });
   const set = (v) => { sd.blk[i] = v; save(); closeRoomItems(); renderSide(); renderBlocked(); };
@@ -1365,6 +1387,8 @@ function blockedGroup(k, sd) {
     const b = el("button", { type: "button", className: "sbox blank" + (v ? " on filled" : ""),
       title: "Blocked" + (v ? " by: " + optName(BLOCKERS, v) : "") }, v ? [icon(v)] : []);
     b.onclick = (e) => { e.stopPropagation(); blockPick(k, i, e); };
+    b.onmouseenter = () => { hover = { t: "blk", k, i }; };
+    b.onmouseleave = () => { if (hover && hover.t === "blk") hover = null; };
     b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); sd.blk[i] = null; save(); renderSide(); renderBlocked(); };
     g.append(b);
   });
