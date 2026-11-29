@@ -141,6 +141,26 @@ def apply(rom: bytearray, notes: list) -> None:
     place(rom, 4, s4, s.bytes())
     rom[ut:ut + 2] = bytes([s4 & 0xFF, s4 >> 8])
     notes.append(f"Ganon's guards (16 containers / hard): ${BEST:02X} every {PERIOD} frames (first {FIRST}) (bank 3 ${at:04X}, stub bank 4 ${s4:04X})")
+    _triforce_opens(rom, notes)
+
+
+TAKE_POWER = 0xA1B1                     # bank 1: TakePowerTriforce (INC $0509 / LDA #$C0 STA $28 / LDA #$40 STA $AC)
+
+
+def _triforce_opens(rom, notes):
+    """(Seeded, owner 2026-11-29) Zelda's shutters open as Link takes the Triforce of Power: LastBossDefeated ($0672,
+    which the LAST_BOSS shutters wait for) set then, not when the fanfare ends ($C0 frames on; it sets it again)."""
+    import lol_fixed
+    from lol_newups import free_in
+    if not lol_fixed.FIXED:
+        return
+    o = BANK(1) + TAKE_POWER - 0x8000
+    assert rom[o:o + 12] == bytes.fromhex("ee0905a9c08528a94085ac60"), rom[o:o + 12].hex()
+    stub = Asm(0).abs(0xEE, 0x0509).b(0xA9, 0x01).abs(0x8D, 0x0672).b(0x60).bytes()
+    at = free_in(rom, 1, len(stub), 0x8D00)      # (past lol_infoshop's STUBS1, $8CB0-$8CFF)
+    place(rom, 1, at, stub)
+    rom[o:o + 3] = bytes([0x20, at & 0xFF, at >> 8])
+    notes.append(f"Zelda's shutters open at the Triforce of Power's touch (bank 1 ${at:04X})")
 
 
 # ---------------- the owner's test build (LOL_DEBUG_GANON=1; never the page's) ----------------
