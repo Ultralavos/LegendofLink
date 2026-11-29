@@ -103,6 +103,16 @@ def groups_of(bosses):
 
 
 NO_TRAPS = {0x15, 0x1C, 0x08}                               # pointless moat, spiral stairs, reverse C
+# (1.0, owner 2026-11-29) ZORA's Shuffle Ganon and Zelda: the layouts their rooms may not take (ZORA's
+# GANON_BAD_LAYOUTS; Zelda's exchange rule), and Ganon's guards' four spots (lol_ganon.SPOTS) as tiles
+def _zora_bad():
+    from zora.generate.steps.shuffle_dungeon_monsters import GANON_BAD_LAYOUTS
+    from zora.generate.steps.dungeon_room_shuffle import ZELDA_XCHG_BAD_LAYOUT_CODES
+    return {int(x) & 0x3F for x in GANON_BAD_LAYOUTS}, {int(x) & 0x3F for x in ZELDA_XCHG_BAD_LAYOUT_CODES}
+
+
+GANON_BAD, ZELDA_BAD = _zora_bad()
+GUARD_TILES = (0x36, 0xC6, 0x3B, 0xCB)
 NO_ITEM_LAYOUTS = {0x09, 0x22, 0x20}                        # circle wall, single block, turnstile (the user's list)
 CHUTE_SIDES = {0x0E: {N_, S_}, 0x0F: {E_, W_}}              # a chute room: items only in the chute (the center)
 # a room's item mark (the game places the items at load): $10 | 1 the center is usable | 2 standing only
@@ -472,12 +482,44 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
         return seen
 
     def zelda_at(z):
-        """(1.0) Zelda in room z: (owner 2026-11-29) one way in, her south wall's (as the original game's room), a
-        shutter on the far side opened by the Triforce of Power (that room's trigger LAST_BOSS: 'zguard'; Ganon's has
-        it already); her other walls solid. Not here if the room south of her isn't the level's, is another special
-        room, or the level can't do without her room."""
+        """(1.0) Zelda in room z, with its own doors (ZORA's Shuffle Ganon and Zelda): every way in a shutter on the
+        far side, opened by the Triforce of Power (the room's trigger LAST_BOSS: 'zguard' rooms; Ganon's has it
+        already); a way from another special room walled up."""
+        saved = {x: list(walls[x]) for x in cells}
+        guards, ways = [], 0
+        for t in range(4):
+            y = nb(z, t)
+            if y not in cells or piece[y] != piece[z]:
+                continue
+            door = walls[z][t] != WALL or walls[y][OPP[t]] != WALL
+            if y in roles and roles[y] != "ganon" or y in hidden:
+                walls[z][t] = walls[y][OPP[t]] = WALL
+            elif door:
+                walls[z][t], walls[y][OPP[t]] = OPEN, SHUT
+                ways += 1
+                if roles.get(y) != "ganon":
+                    guards.append(y)
+        if not ways:
+            opts = [t for t in range(4) if nb(z, t) in cells and piece[nb(z, t)] == piece[z]
+                    and nb(z, t) not in roles and nb(z, t) not in hidden]
+            if opts:
+                t = rng.choice(opts); y = nb(z, t)
+                walls[z][t], walls[y][OPP[t]] = OPEN, SHUT
+                guards.append(y); ways = 1
+        if not ways or len(reach_without(z)) != len(cells) - 1 or len(reach(graph())) != len(cells):
+            for x in cells:
+                walls[x] = saved[x]
+            return False
+        roles[z] = "zelda"
+        for y in guards:
+            roles[y] = "zguard"
+        return True
+
+    def zelda_layout_at(z):
+        """(1.0, owner 2026-11-29) Zelda's room layout ($27) in a room of its own (ZORA's Shuffle Ganon and Zelda
+        moves it out of her room): one door, its south wall's, an ordinary one; enemies as any room's."""
         y = nb(z, S_)
-        if y not in cells or piece[y] != piece[z] or y in hidden or (y in roles and roles[y] != "ganon"):
+        if y not in cells or piece[y] != piece[z] or y in hidden or y in roles:
             return False
         saved = {x: list(walls[x]) for x in cells}
         for t in (N_, E_, W_):
@@ -485,19 +527,13 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
             walls[z][t] = WALL
             if w in cells:
                 walls[w][OPP[t]] = WALL
-        if roles.get(y) == "ganon":
-            walls[z][S_], walls[y][N_] = OPEN, OPEN           # (his side shut with his other ways)
-            guards = []
-        else:
-            walls[z][S_], walls[y][N_] = OPEN, SHUT
-            guards = [y]
+        walls[z][S_] = walls[y][N_] = OPEN
         if len(reach_without(z)) != len(cells) - 1 or len(reach(graph())) != len(cells):
             for x in cells:
                 walls[x] = saved[x]
             return False
-        roles[z] = "zelda"
-        for g in guards:
-            roles[g] = "zguard"
+        roles[z] = "zlay"
+        rooms[z]["zlay"] = True
         return True
 
     if cls == "L9" and v10:
@@ -541,6 +577,18 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
             raise Fail("no old man room")
         choice = rng.choice(pool)
         roles[choice] = "choice"
+        # (owner 2026-11-29: ZORA's Shuffle Ganon and Zelda) their rooms take ordinary layouts; theirs go to rooms
+        # of their own: Zelda's (south door only), Ganon's (its doors as any room's)
+        zs = [c for c in free() if c not in hidden]
+        rng.shuffle(zs)
+        if not any(zelda_layout_at(z) for z in zs):
+            raise Fail("no zelda layout room")
+        cand = [c for c in free() if c not in hidden]
+        if not cand:
+            raise Fail("no ganon layout room")
+        g2 = rng.choice(cand)
+        roles[g2] = "glay"
+        rooms[g2]["glay"] = True
         tri, boss = zel, gan                    # (the compass points to Zelda)
     elif cls == "L9":
         # the triforce check: his room north of the entrance, its other ways shutters (he opens them); the
@@ -679,6 +727,15 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
             return False
         return True
 
+    def _pick_special(c, bad, guard_spots=False):
+        """(1.0) Ganon's or Zelda's room: an ordinary layout (one the level draws), no push block, none ZORA bars
+        for them (and for Ganon, his guards' four spots floor); each as likely."""
+        opts = [L for L in range(0x40) if w4[L] and L not in bad and fits(L, c)
+                and (not guard_spots or all(tile_ok(L, t) for t in GUARD_TILES))]
+        if not opts:
+            raise Fail("no layout for ganon / zelda")
+        return rng.choice(opts)
+
     stairs = []
     bosses_ok = None
     order = sorted(cells, key=lambda x: (x != boss, roles.get(x) != "boss", x))     # the main boss's layout first
@@ -693,10 +750,18 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
                     walls[c][s] = OPEN
         elif role == "check":
             r.update(layout=0x26, eclass=5)
+        elif role == "ganon" and v10:            # (an ordinary layout he can fight in; his guards' four spots floor)
+            r.update(layout=_pick_special(c, GANON_BAD, guard_spots=True), eclass=6)
+        elif role == "zelda" and v10:
+            r.update(layout=_pick_special(c, ZELDA_BAD), eclass=7)
         elif role == "ganon":
             r.update(layout=0x28, eclass=6)
         elif role == "zelda":
             r.update(layout=0x27, eclass=7)
+        elif role == "zlay":                    # (1.0) Zelda's layout, Ganon's: enemies as any room's
+            r.update(layout=0x27, eclass=1, trigger=T_NONE)
+        elif role == "glay":
+            r.update(layout=0x28, eclass=1, trigger=T_NONE)
         elif role == "boss":
             # every boss room's layout holds a boss of one graphics group (the game picks each room's boss at load)
             # (owner 2026-11-26) the boss layouts or any ordinary one (its share as an ordinary room's), as ZORA

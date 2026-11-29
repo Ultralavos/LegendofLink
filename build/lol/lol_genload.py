@@ -348,6 +348,8 @@ def encode_variant(v, gi):
         b = (w[G.W_] << 5) | (w[G.E_] << 2) | 2
         if r["role"] in LIT:
             cc, d = LIT[r["role"]]
+            if r["role"] in ("ganon", "zelda"):
+                d = r["layout"]                         # (1.0: an ordinary layout, ZORA's Shuffle Ganon and Zelda)
             e = 0x03 if r["item"] is None else r["item"]
             f = (r["pos"] << 4) | r["trigger"]
             if r["role"] == "ganon":
