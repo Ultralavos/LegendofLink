@@ -34,6 +34,7 @@ DRAIN = [(c, r) for r in (2, 3, 4) for c in (9, 10, 11) if (c, r) != (11, 3)] + 
 E4_BUSH = (12, 4)                       # (owner: an existing bush, above the right pair's lower one)
 MARKS = [(E3, 0x60, 0x90, 0), (F9, 0x60, 0x90, 1), (E4, 0xC0, 0x80, 2), (H16, 0xB0, 0x70, 2)]
 RECORDER_TILE, RECORDER_ATTR = 0x24, 0x02
+BRACELET_TILE, BRACELET_ATTR = 0x4E, 0x02   # (the power bracelet item's: Anim_ItemFrameTiles, slot $0E)
 OAM = 0x02FC                            # the last sprite
 
 
@@ -44,8 +45,9 @@ def _off(c, r):
 def frame_code(rom):
     """lol_upgrades' frame hook calls this (bank 0) every frame of play; None without the upgrade this seed."""
     import lol_heavy
-    if not lol_heavy.ACTIVE2:
+    if not (lol_heavy.ACTIVE2 or lol_heavy.bracelet_marks()):
         return None
+    rk = lol_heavy.rocks(rom) if lol_heavy.bracelet_marks() else []
     import lol_v3core as V
     # the squares: (room, column, row, source: 0 stairs, 1 H16's sand, 2 E4's bush)
     sq = [(H16, c, r, 0 if (c, r) == (11, 3) else 1) for c, r in DRAIN]
@@ -60,7 +62,10 @@ def frame_code(rom):
         a.abs(0x8D, PEND).abs(0x8D, STEP).abs(0x8D, SACT)
         a.label("f_s").b(0xA5, 0x10).br(0xF0, "f_ow").abs(0x4C, "slp")
         a.label("f_ow").b(0xA5, 0x12, 0xC9, 0x05).br(0xF0, "f_m5").b(0x60)
-        a.label("f_m5").abs(0xAD, DISC_BIT[0]).b(0x29, DISC_BIT[1]).br(0xD0, "f_up").b(0x60)
+        a.label("f_m5")
+        if rk:
+            a.abs(0x20, "hv")
+        a.abs(0xAD, DISC_BIT[0]).b(0x29, DISC_BIT[1]).br(0xD0, "f_up").b(0x60)
         # the screen loaded anew (out of the cave: the water's back, the bush too): the recorder works again
         a.label("f_up").abs(0xAD, PEND).b(0xC9, 0x80).br(0xD0, "f_p")
         a.b(0xA5, 0xEB, 0xC9, H16).br(0xD0, "f_h4").abs(0xAD, PLAY + _off(11, 3)).abs(0x4C, "f_hc")
@@ -114,6 +119,21 @@ def frame_code(rom):
         a.label("m_k0").abs(0x20, "found").br(0xD0, "m_r")                                 # E3
         a.label("m_draw").abs(0xBD, "m_y").abs(0x8D, OAM).b(0xA9, RECORDER_TILE).abs(0x8D, OAM + 1)
         a.b(0xA9, RECORDER_ATTR).abs(0x8D, OAM + 2).abs(0xBD, "m_x").abs(0x8D, OAM + 3).b(0x60)
+        # (owner 2026-11-28) the Heavy Bracelet's rocks: a power bracelet sprite on each until it's pushed (the
+        # room's $20 flag, set when the push ends)
+        if rk:
+            a.label("hv")
+            a.abs(0xAD, lol_heavy.HB[0]).b(0x29, lol_heavy.HB[1]).br(0xF0, "h_r").b(0xA2, len(rk) - 1)
+            a.label("h_l").b(0xA5, 0xEB).abs(0xDD, "h_room").br(0xF0, "h_f").b(0xCA).br(0x10, "h_l")
+            a.label("h_r").b(0x60)
+            a.label("h_f").b(0xA5, 0x00, 0x48, 0xA5, 0x01, 0x48)
+            a.abs(0xAD, WORLD_FLAGS).b(0x85, 0x00).abs(0xAD, WORLD_FLAGS + 1).b(0x85, 0x01)
+            a.b(0xA4, 0xEB, 0xB1, 0x00, 0xA8, 0x68, 0x85, 0x01, 0x68, 0x85, 0x00, 0x98, 0x29, 0x20).br(0xD0, "h_r")
+            a.abs(0xBD, "h_y").abs(0x8D, OAM).b(0xA9, BRACELET_TILE).abs(0x8D, OAM + 1)
+            a.b(0xA9, BRACELET_ATTR).abs(0x8D, OAM + 2).abs(0xBD, "h_x").abs(0x8D, OAM + 3).b(0x60)
+            a.label("h_room").b(*[r for r, c, w in rk])
+            a.label("h_x").b(*[c * 16 + 4 for r, c, w in rk])
+            a.label("h_y").b(*[0x40 + w * 16 - 1 for r, c, w in rk])
         # --- the Song of Sleep (in a level): when the tune ends, this room's sleepers are stunned for as long as
         # Link stays (every frame); blue and brown darknuts slow a step; pols voices die (lol_newups' pols update,
         # SACT bit 7); Digdogger's babies sleep only if they were there when the tune ended (bit 6)

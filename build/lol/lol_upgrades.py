@@ -216,6 +216,9 @@ def apply(rom: bytearray, notes: list) -> None:
             # (2026-11-26, lag: a far call costs ~200 cycles a frame) only with the Song of Discovery or Sleep
             import lol_uptable as _UT
             a.abs(0xAD, lol_discovery.DISC_BIT[0]).b(0x29, lol_discovery.DISC_BIT[1]).br(0xD0, "f_dc")
+            import lol_heavy as _HV                                      # (the Heavy Bracelet's rock marks)
+            if _HV.bracelet_marks():
+                a.abs(0xAD, _HV.HB[0]).b(0x29, _HV.HB[1]).br(0xD0, "f_dc")
             a.abs(0xAD, _UT.SLEEP[0]).b(0x29, _UT.SLEEP[1]).br(0xF0, "f_nd")
             a.label("f_dc").b(*V.far(3, DISC_FRAME[0]))
             a.label("f_nd")

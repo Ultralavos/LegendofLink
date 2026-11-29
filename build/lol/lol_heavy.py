@@ -14,8 +14,13 @@ Only on seeds whose upgrade pool has the Heavy Bracelet (lol_uptable.POOL; 75, t
   - Thorn Bracelet (UP6 $80, lol_uptable.THORN): shown on the menu in the Heavy Bracelet's place (lol_pictures);
     a monster touching Link takes what Link loses (ring halving included), rounded up to whole hearts, as a sword
     hit of $10 a heart (lol_enemies2's harm sets THD, its common stub makes the hit).
-  - with the Heavy Bracelet, every pushable rock on the overworld (the $26 squares a first-quest game can push)
-    is drawn in the grey palette (lol_xray's fill: OW_MARK).
+  - (owner 2026-11-28; seeded games: unseeded ones keep the grey rocks) with the Heavy Bracelet, every pushable rock on the overworld (the $26 squares a first-quest
+    game can push, and A10's and G6's) shows a power bracelet sprite until it's pushed (its room's $20 flag), as the
+    Song of Discovery's recorder spots do (lol_discovery's frame: rocks()). (It was the grey palette: the rock's
+    square stayed grey after a push.)
+  - (seeded games) G6's Zora keeps its colors: a pushable rock loads sprite palette 3 brown for its push (InitMode5Play, bank 7
+    $EA9A: LDA ObjType+11, now a JSR into bank 5, mapped there); a room with a Zora (LevelBlockAttrsA $08) gets the
+    Zoras' red Armos row instead.
 Items in the caves follow Link's inventory: ring blue then red (none with Zombie Link), sword white then magical
 (none swordless or with the Heart Snubber), book red then blue; one he can't use leaves its place empty."""
 import os
@@ -115,8 +120,8 @@ def entry_code(rom):
     return put(rom, 3, build).labels["ent"]                 # (bank 3; far-called)
 
 
-def marks(rom):
-    """(room, PlayAreaAttrs index, quarter mask) of every pushable rock a first-quest game shows, and A10's and G6's."""
+def rocks(rom):
+    """(room, column, row) of every pushable rock a first-quest game shows, and A10's and G6's."""
     import sys
     import lolpaths
     if lolpaths.ZORA not in sys.path:
@@ -134,13 +139,25 @@ def marks(rom):
             col = L._column(rom, heaps[rom[ta + code * 16 + c] >> 4], rom[ta + code * 16 + c] & 15)
             out += [(s, c, r) for r in range(11) if col[r] == 0x26]
     out += [(A10, 4, 5), (G6, 10, 5)]
-    return [(s, (r // 2) * 8 + c // 2, 3 << (2 * ((r % 2) * 2 + c % 2))) for s, c, r in out]
+    return list(dict.fromkeys(out))
+
+
+def marks(rom):
+    """(room, PlayAreaAttrs index, quarter mask) of each rock (the grey palette's: unseeded games)."""
+    return [(s, (r // 2) * 8 + c // 2, 3 << (2 * ((r % 2) * 2 + c % 2))) for s, c, r in rocks(rom)]
+
+
+def bracelet_marks():
+    """(2026-11-28) seeded games: the rocks' power bracelet sprites (lol_discovery) and G6's Zora colors; unseeded
+    games keep the grey rocks (the unseeded game never changes)."""
+    import lol_fixed
+    return ACTIVE and lol_fixed.FIXED
 
 
 def ow_mark(a: Asm, rom, zr):
-    """lol_xray's mark (bank 0, after FillPlayAreaAttrs; ZR the room): on the overworld with the Heavy Bracelet,
-    every pushable rock's quarter in the grey palette. Ends at its own RTS; mark's code follows at "mark"."""
-    m = marks(rom) if ACTIVE else []
+    """lol_xray's mark (bank 0, after FillPlayAreaAttrs; ZR the room): unseeded, on the overworld with the Heavy
+    Bracelet, every pushable rock's quarter in the grey palette. Ends at its own RTS; mark's code follows at "mark"."""
+    m = marks(rom) if ACTIVE and not bracelet_marks() else []
     if not m:
         a.label("owm").b(0x60)
         return False
@@ -243,6 +260,8 @@ def heavy_screens(rom, notes):
     rom[f + G6] = 0x35                                          # spot 3, exit row 5
     rom[OW + G6] = 0xB0 | (rom[OW + G6] & 0x0F)                 # exit column 11
     _set_square(rom, G6, 10, 5, 0x13, 0x26, notes)
+    if bracelet_marks():
+        _zora_colors(rom, notes)
 
     # --- bank 4: the push check
     def bpush(o):
@@ -253,6 +272,24 @@ def heavy_screens(rom, notes):
     pa = free_in(rom, 4, len(bpush(0x8000).bytes()), 0xB000, 0xBFB0)
     place(rom, 4, pa, bpush(pa).bytes())
     patch(rom, 4, 0x8E4F, bytes([0xAD, 0x65, 0x06]), bytes([0x20, pa & 0xFF, pa >> 8]))
+
+
+def _zora_colors(rom, notes):
+    # (owner 2026-11-28) a rock where Zoras rise: palette 3 stays the Zoras' (the rock's push slides in their colors)
+    # (bank 5: InitMode switches to it and everything before this check leaves it there; bank 7 is full)
+    from lol_newups import free_in
+
+    def zpal(o):
+        a = Asm(o)
+        # a Zora's room: A = 8, which takes the red Armos row; no Zora room has a gravestone or an Armos1 (their
+        # own rows), checked 2026-11-28
+        a.b(0xA4, 0xEB).abs(0xB9, 0x687E).b(0x29, 0x08).br(0xD0, "r").abs(0xAD, 0x035A)
+        a.label("r").b(0x60)
+        return a
+    z = free_in(rom, 5, len(zpal(0x8000).bytes()), 0xB000)
+    place(rom, 5, z, zpal(z).bytes())
+    notes.append(f"heavy: G6's Zora colors (bank 5 ${z:04X})")
+    patch(rom, 7, 0xEA9A, bytes([0xAD, 0x5A, 0x03, 0xC9, 0x65]), bytes([0x20, z & 0xFF, z >> 8, 0xC9, 0x65]))
 
 
 def caves(rom, notes):

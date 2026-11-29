@@ -46,7 +46,7 @@ UP = {
    "Rare. See the Zombie Link page."),
   ("boomerang mastery", "Boomerang Mastery", 75, "A boomerang", "Your boomerangs hit 1 harder, so they hurt as well as stun."),
   ("heavy bracelet", "Heavy Bracelet", 75, "Power Bracelet",
-   "Lets you push certain heavy rocks on the overworld. What's behind them? The heavy rocks show grey once you have it."),
+   "Lets you push certain heavy rocks on the overworld. What's behind them? Once you have it, a bracelet flashes on them (unseeded: they show grey)."),
   ("song of discovery", "Song of Discovery", 75, "Recorder",
    "Your recorder finds new places. Spots where it reveals something show a recorder once you have it."),
   ("boomstick", "Boomstick", 100, "Wand. Not with Divining Rod", "The wand's shot ends in a bomb blast where it hits a wall or a monster."),
