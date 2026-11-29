@@ -124,6 +124,14 @@ def _shuffle_overworld(gw, rng, clean=None):
     for sc in ow.screens:
         if not sc.enemy_spec.is_group and sc.enemy_spec.enemy == Enemy.BLUE_GORIYA and sc.enemy_quantity > 5:
             sc.enemy_quantity = max(ok)
+    # (owner 2026-11-29, seeded) red goriyas, darknuts and gibdos alone: at most 6
+    import lol_fixed
+    if lol_fixed.FIXED:
+        ok6 = [q for q in ow.qty_table if q <= 6] or [min(ow.qty_table)]
+        six = (Enemy.RED_GORIYA, Enemy.RED_DARKNUT, Enemy.BLUE_DARKNUT, Enemy.GIBDO)
+        for sc in ow.screens:
+            if not sc.enemy_spec.is_group and sc.enemy_spec.enemy in six and sc.enemy_quantity > 6:
+                sc.enemy_quantity = max(ok6)
 
 
 def source():

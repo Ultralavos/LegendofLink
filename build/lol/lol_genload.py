@@ -583,7 +583,19 @@ def decoder(groups, ptr_table, maps, info):
     a.abs(0xB9, "gcnt").abs(0x8D, S_CNT).abs(0xB9, "gid").abs(0x8D, S_T)
     # (owner 2026-11-26, lag) blue goriyas alone ($05): at most 5 - the count index down to one of the level's foe
     # counts (INFO + $24-$27, the level's own) of 5 or fewer (index 0 if none)
-    a.b(0xC9, 0x05).br(0xD0, "en_put")
+    if not lol_fixed.FIXED:
+        a.b(0xC9, 0x05).br(0xD0, "en_put")
+    else:
+        # (owner 2026-11-29, seeded) red goriyas ($06), red / blue darknuts ($0B / $0C) and gibdos ($30) alone: at
+        # most 6, the same way (blue goriyas keep their 5)
+        a.b(0xC9, 0x05).br(0xF0, "en_c5")
+        for t in (0x06, 0x0B, 0x0C):
+            a.b(0xC9, t).br(0xF0, "en_c6")
+        a.b(0xC9, 0x30).br(0xD0, "en_put")
+        a.label("en_c6").abs(0xAD, S_CNT).b(0x29, 0xC0, 0x18, 0x2A, 0x2A, 0x2A, 0xA8)
+        a.label("en_g7").abs(0xB9, INFO + 0x24).b(0xC9, 0x07).br(0x90, "en_g6").b(0x88).br(0x10, "en_g7").b(0xC8)
+        a.abs(0x4C, "en_g6")
+        a.label("en_c5")
     a.abs(0xAD, S_CNT).b(0x29, 0xC0, 0x18, 0x2A, 0x2A, 0x2A, 0xA8)
     a.label("en_g5").abs(0xB9, INFO + 0x24).b(0xC9, 0x06).br(0x90, "en_g6").b(0x88).br(0x10, "en_g5").b(0xC8)
     a.label("en_g6").b(0x98, 0x18, 0x6A, 0x6A, 0x6A).abs(0x8D, S_CNT)

@@ -156,9 +156,25 @@ def apply(rom: bytearray, notes: list) -> None:
         rom[ut:ut + 2] = bytes([s.labels["go"] & 0xFF, s.labels["go"] >> 8])
     # (owner 2026-11-25: it lagged in a room of four shooting statues) the statues hold their fire while it's on:
     # UpdateStatues' LDY #2 / LDA PersonFireballsEnabled (bank 4 $8650) -> JSR st: HYB -> leave UpdateStatues
+    # (owner 2026-11-29, seeded) and while a blue triple dodongo ($31 at 10+ containers, lol_dodongo) is in the room:
+    # the test in bank 2 (bank 4 is nearly full), carry set: hold fire
+    import lol_fixed, lol_dodongo
+    if lol_fixed.FIXED:
+        def dk(o):
+            q = Asm(o)
+            q.abs(0xAD, HYB).br(0xD0, "d_y").abs(0xAD, HVE).b(0xC9, lol_dodongo.HC_AT).br(0x90, "d_r")
+            q.b(0xA2, 0x0B).label("d_l").abs(0xBD, 0x034F).b(0xC9, 0x31).br(0xF0, "d_y").b(0xCA).br(0xD0, "d_l")
+            q.b(0x18, 0x60).label("d_y").b(0x38).label("d_r").b(0x60)
+            return q
+        n_dk = len(dk(0x8000).bytes())
+        a_dk = free_in(rom, 2, n_dk, 0xB300)
+        place(rom, 2, a_dk, dk(a_dk).bytes())
     def st(o):
         q = Asm(o)
-        q.abs(0xAD, HYB).br(0xF0, "s_n").b(0x68, 0x68, 0x60)
+        if lol_fixed.FIXED:
+            q.b(0x8A, 0x48).b(*V.far(2, a_dk)).b(0x68, 0xAA).br(0x90, "s_n").b(0x68, 0x68, 0x60)
+        else:
+            q.abs(0xAD, HYB).br(0xF0, "s_n").b(0x68, 0x68, 0x60)
         q.label("s_n").b(0xA0, 0x02).abs(0xAD, 0x04CC).b(0x60)
         return q
     n_st = len(st(0xB000).bytes())
