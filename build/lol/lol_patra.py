@@ -30,6 +30,10 @@ SIX_STARTS = (19, 13, 8, 3, 0, 0, 29)           # slots 3, 4, 5, 6, (7, 8 gone),
 
 
 OLD_MAN_AT = 0xD20B                             # (file) the old man's tiles ($98-$99 in a cave): 32 bytes
+# (2026-11-28) PRG1's: lol_seedcode's code reads these in the copy's place (PICS_AT), so a custom-sprite ROM's old
+# man doesn't change the file-select code (the same game, another picture)
+VANILLA_TILES = bytes.fromhex("000a00000c1f3c7f070f0d0d070f0c1b7f7f7777772f0f199383810000000006")
+PICS_AT = None                                  # (file) the copy: the tiles, then mirrored
 
 
 def apply(rom: bytearray, notes: list) -> None:
@@ -37,7 +41,8 @@ def apply(rom: bytearray, notes: list) -> None:
     from lol_newups import free_in
     b4 = BANK(4) - 0x8000
     assert tuple(rom[b4 + 0xABCF:b4 + 0xABD6]) == VANILLA_STARTS
-    global OLD_MAN_TILES, MIRRORED
+    global OLD_MAN_TILES, MIRRORED, PICS_AT
+    PICS_AT = None
     OLD_MAN_TILES = bytes(rom[OLD_MAN_AT:OLD_MAN_AT + 32])
     # (2026-11-28) no check of the tiles: a custom-sprite ROM (the page takes them) has its own old man, copied as is
     MIRRORED = bytes(int(f"{b:08b}"[::-1], 2) for b in OLD_MAN_TILES)
@@ -106,6 +111,7 @@ def apply(rom: bytearray, notes: list) -> None:
     c = code(at)
     place(rom, 2, at, c.bytes())
     L = c.labels
+    PICS_AT = BANK(2) + L["pics"] - 0x8000
     import lol_gohma as G
     nx = BANK(2) + G.LABELS["i_nx"] - 0x8000
     assert rom[nx:nx + 3] == bytes([0x60, 0xEA, 0xEA])
