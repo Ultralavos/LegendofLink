@@ -511,3 +511,17 @@ body.stream .blklist { gap: 4px; } body.stream .blki { border-width: 1px; paddin
 .omi.plus { position: relative; }
 .omi .bplus { position: absolute; right: -1px; bottom: -6px; font: 900 26px/1 system-ui, sans-serif; color: var(--green);
   text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000; pointer-events: none; }
+
+/* the hotkeys box */
+.keybox .box { max-width: 640px; width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; }
+.keybox h2 { margin: 0 0 6px; }
+.keybox h3 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+.khelp { color: var(--muted); font-size: 13px; margin: 0; }
+.kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; }
+.krow { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.keybox button.kkey { width: 34px; height: 28px; padding: 0; border-radius: 5px; font-weight: 700; font-family: inherit;
+  background: #121218; color: var(--text); border: 1px solid #55556c; }
+.keybox button.kkey.changed { border-color: var(--accent); color: var(--accent); }
+.keybox button.kkey.wait { border-color: var(--blue); background: #22324a; color: var(--text); }
+.kbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#k-done { background: var(--accent); border: 0; color: #1a1406; font-weight: 600; }

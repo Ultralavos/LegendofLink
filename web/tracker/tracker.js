@@ -1062,9 +1062,72 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeRoomI
 // G Ganon, Z Zelda, H / V a horizontal / vertical moat, O the circle moat, P "?", C Chevy (again: a plain room).
 // A room's item window open (mouse wheel): K key, B bomb, I item, P potion, T triforce, M map, C compass, R rupees.
 // A BLOCKED box: L ladder, R recorder, A bow, M bait, B bomb, K key, C combat. Not while typing, nor with Ctrl / Alt / Cmd.
-const ITEMKEYS = { K: "key", B: "bomb", I: "I", P: "potion", T: "tri", M: "map", C: "compass", R: "rupee5" };
-const KINDKEYS = { I: "stair", G: "ganon", Z: "zelda", H: "hmoat", V: "vmoat", O: "circle", P: "q", C: "chevy" };
-const BLKKEYS = { L: "ladder", R: "recorder", A: "bow", M: "bait", B: "bomb", K: "key", C: "sword1" };
+// (owner 2026-11-29) each player's own keys: the Keys button (top right) opens a box to change them, kept in this
+// browser on its own (localStorage "lol-tracker-keys": a new run keeps them). Each group's keys are its own, so the
+// same letter can mean one thing on a room and another on a BLOCKED box.
+const HOTKEYS = {
+  ow: { name: "Overworld (mouse on an entrance)", acts: [
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ["L" + n, "Level " + n, String(n)]),
+    ...["A", "B", "C", "D"].map((x) => ["S" + x, "Shrine " + x, x]),
+    ["shop", "Shop", "S"], ["up", "Upgrade cave", "U"], ["X", "X it out", "X"]] },
+  dun: { name: "Dungeon map (mouse on a room)", acts: [
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ["n" + n, "Stairs " + n, String(n)]),
+    ["stair", "Item stairs", "I"], ["ganon", "Ganon's room", "G"], ["zelda", "Zelda's room", "Z"],
+    ["hmoat", "Horizontal moat", "H"], ["vmoat", "Vertical moat", "V"], ["circle", "Circle moat", "O"],
+    ["q", "? (possible stairs)", "P"], ["chevy", "Chevy moat", "C"]] },
+  it: { name: "Room items (item window open)", acts: [
+    ["key", "Key", "K"], ["bomb", "Bomb", "B"], ["I", "Item", "I"], ["potion", "Potion", "P"], ["tri", "Triforce", "T"],
+    ["map", "Map", "M"], ["compass", "Compass", "C"], ["rupee5", "Rupees", "R"]] },
+  blk: { name: "BLOCKED boxes", acts: [
+    ["ladder", "Ladder", "L"], ["recorder", "Recorder", "R"], ["bow", "Bow (arrows)", "A"], ["bait", "Bait (meat)", "M"],
+    ["bomb", "Bomb", "B"], ["key", "Key", "K"], ["sword1", "Combat", "C"]] },
+};
+const KEYS_KEY = "lol-tracker-keys";
+let myKeys = {};                                   // { group: { action: key or "" } }: only the changed ones
+try { myKeys = JSON.parse(localStorage.getItem(KEYS_KEY) || "{}") || {}; } catch (e) { myKeys = {}; }
+const keyOf = (g, id) => { const m = myKeys[g] || {}; return id in m ? m[id] : HOTKEYS[g].acts.find((a) => a[0] === id)[2]; };
+let KEYMAP = {};                                   // { group: { key: action } }
+function buildKeymap() {
+  KEYMAP = {};
+  for (const g of Object.keys(HOTKEYS)) { KEYMAP[g] = {}; for (const [id] of HOTKEYS[g].acts) { const k = keyOf(g, id); if (k) KEYMAP[g][k] = id; } }
+}
+buildKeymap();
+function saveKeys() { try { localStorage.setItem(KEYS_KEY, JSON.stringify(myKeys)); } catch (e) { /* storage off */ } buildKeymap(); }
+function setKey(g, id, k) {
+  myKeys[g] = myKeys[g] || {};
+  if (k) for (const [o] of HOTKEYS[g].acts) if (o !== id && keyOf(g, o) === k) myKeys[g][o] = "";   // (taken from the other)
+  myKeys[g][id] = k;
+  for (const [o, d] of HOTKEYS[g].acts) if (myKeys[g][o] === d) delete myKeys[g][o];
+  saveKeys();
+}
+let keyWait = null;                                // the button waiting for its new key
+function renderKeys() {
+  const box = $("keylist"); box.replaceChildren();
+  for (const [g, { name, acts }] of Object.entries(HOTKEYS)) {
+    const grid = el("div", { className: "kgrid" });
+    for (const [id, label, def] of acts) {
+      const k = keyOf(g, id);
+      const b = el("button", { type: "button", className: "kkey" + (k !== def ? " changed" : ""), textContent: k || "–",
+        title: `${label}: ${k ? "key " + k : "no key"} (default ${def}). Click, then press a key; Backspace for none, Esc to keep.` });
+      b.onclick = () => { if (keyWait) keyWait.b.classList.remove("wait"); keyWait = { g, id, b }; b.classList.add("wait"); b.textContent = "…"; };
+      grid.append(el("label", { className: "krow" }, [b, el("span", { textContent: label })]));
+    }
+    box.append(el("h3", { textContent: name }), grid);
+  }
+}
+$("keys").onclick = () => { keyWait = null; renderKeys(); $("keybox").hidden = false; };
+$("k-done").onclick = () => { keyWait = null; $("keybox").hidden = true; };
+$("k-reset").onclick = () => { myKeys = {}; saveKeys(); keyWait = null; renderKeys(); };
+$("keybox").addEventListener("click", (e) => { if (e.target === $("keybox")) $("k-done").onclick(); });
+document.addEventListener("keydown", (e) => {
+  if ($("keybox").hidden) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!keyWait) { if (e.key === "Escape") $("k-done").onclick(); return; }
+  const w = keyWait; keyWait = null;
+  if (e.key === "Backspace" || e.key === "Delete") setKey(w.g, w.id, "");
+  else if (e.key.length === 1 && e.key !== " ") setKey(w.g, w.id, e.key.toUpperCase());
+  renderKeys();
+}, true);
 function itemHot(i, id) {
   const d = dun(S.cur), c = d.cells[i] || {};
   if (c.it === id) delete c.it; else { c.it = id; if (!c.r) c.r = 1; }
@@ -1102,22 +1165,19 @@ document.addEventListener("keydown", (e) => {
   const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   const k = e.key.length === 1 ? e.key.toUpperCase() : "";
   if (!k) return;
-  if (rpicking !== null && rpicking >= 0 && rpickItems && ITEMKEYS[k]) { itemHot(rpicking, ITEMKEYS[k]); e.preventDefault(); return; }
-  if (blkPicking && BLKKEYS[k]) { blkHot(blkPicking.k, blkPicking.i, BLKKEYS[k]); e.preventDefault(); return; }
+  if (rpicking !== null && rpicking >= 0 && rpickItems && KEYMAP.it[k]) { itemHot(rpicking, KEYMAP.it[k]); e.preventDefault(); return; }
+  if (blkPicking && KEYMAP.blk[k]) { blkHot(blkPicking.k, blkPicking.i, KEYMAP.blk[k]); e.preventDefault(); return; }
+  if (!hover) return;
   if (hover.t === "ow") {
-    const s = hover.s;
-    if (/^[1-9]$/.test(k)) owHot(s, "L" + k);
-    else if (/^[ABCD]$/.test(k)) owHot(s, "S" + k);
-    else if (k === "S") owHot(s, "shop");
-    else if (k === "U") owHot(s, "up");
-    else if (k === "X") { if (S.owX[s]) delete S.owX[s]; else S.owX[s] = 1; save(); renderMap(); }
-    else return;
+    const s = hover.s, v = KEYMAP.ow[k];
+    if (!v) return;
+    if (v === "X") { if (S.owX[s]) delete S.owX[s]; else S.owX[s] = 1; save(); renderMap(); }
+    else owHot(s, v);
   } else if (hover.t === "dun") {
-    if (/^[1-8]$/.test(k)) dunHot(hover.i, "n" + k);
-    else if (KINDKEYS[k]) dunHot(hover.i, KINDKEYS[k]);
+    if (KEYMAP.dun[k]) dunHot(hover.i, KEYMAP.dun[k]);
     else return;
   } else if (hover.t === "blk") {
-    if (BLKKEYS[k]) blkHot(hover.k, hover.i, BLKKEYS[k]);
+    if (KEYMAP.blk[k]) blkHot(hover.k, hover.i, KEYMAP.blk[k]);
     else return;
   } else return;
   e.preventDefault();

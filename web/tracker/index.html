@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Legend of Link Tracker</title>
-<link rel="stylesheet" href="tracker.css?v=0.489">
+<link rel="stylesheet" href="tracker.css?v=0.490">
 </head>
 <body>
 <header class="top">
@@ -19,6 +19,7 @@
     <button id="reset-all" type="button" class="quiet">New run</button>
     <button id="stream" type="button" class="quiet" title="A narrow layout for beside a game capture (640 wide, the upgrades in a bar by the overworld), scaled to the window, nothing to scroll. Or open the page with ?stream">Stream</button>
     <button id="stream-wide" type="button" class="quiet" title="Stream layout for a whole monitor: the dungeon map beside the rest, everything about twice as big. Or open the page with ?stream=wide">Wide</button>
+    <button id="keys" type="button" class="quiet" title="Change the hotkeys (kept in this browser)">Keys</button>
     <button id="onemap" type="button" class="quiet" title="The overworld and the dungeon maps share one space, a big switch above it: more room for the rest. Or open the page with ?onemap">One map</button>
   </div>
 </header>
@@ -60,7 +61,7 @@
     <button type="button" data-v="ow">Overworld</button><button type="button" data-v="dun">Dungeons</button>
   </div>
   <section class="panel map">
-    <h2>Overworld <span class="sub">Right-click (or long-press) an entrance to mark what's behind it; click to X it out. Dashed circles are unmarked. Keys, with the mouse on one: 1-9 a level, A-D a shrine, S shop, U upgrade cave, X an X.</span></h2>
+    <h2>Overworld <span class="sub">Right-click (or long-press) an entrance to mark what's behind it; click to X it out. Dashed circles are unmarked. Keys (the defaults; change them with Keys at the top), with the mouse on one: 1-9 a level, A-D a shrine, S shop, U upgrade cave, X an X.</span></h2>
     <div class="mapwrap"><div id="map" class="owmap"><img src="img/overworld.png" alt="The overworld" draggable="false"></div></div>
     <div id="access" class="access" aria-label="What opens which entrances: point at one"></div>
     <div class="blkhead">BLOCKED <span class="sub">levels and shrines, marked in the dungeon maps</span></div>
@@ -80,7 +81,7 @@
     <div id="brushes" class="brushes"></div>
     <div class="dwrap"><div class="dcol"><div id="dlabel" class="dlabel" aria-live="polite"></div><div id="dgrid" class="dgrid"></div></div><div id="dside" class="dside"></div><div id="dblk" class="dblk"></div></div>
     <div id="rpick" class="picker" hidden></div>
-    <p class="help">Rooms: click for a room, again for cleared; right-click for its kind (moats, old man, item stairs, 1-8, ✕ removes it) or what the brush draws; the Remove brush clears one too. Doors: click for green, right-click for a wall (a thin red line; the same click again clears), mouse wheel up for gold, dark blue, purple, red (down: the other way round, starting at red). Rooms: wheel down for an item, up for an enemy. On a touch screen, a long press does what the wheel does. Keys, with the mouse on a room: 1-8 a numbered stairs room, I item stairs, G Ganon, Z Zelda, H horizontal moat, V vertical moat, O circle moat, P ?, C Chevy (the same key again takes it off). With a room's item window open: K key, B bomb, I item, P potion, T triforce, M map, C compass, R rupees. On a BLOCKED box: L ladder, R recorder, A bow, M bait, B bomb, K key, C combat. The row above the nickname picks that level's set (its nicknames, item column and outline); Custom (Chaos or Mixed) offers every dungeon of every set; the nickname list keeps only the dungeons whose outline holds every room you have marked.</p>
+    <p class="help">Rooms: click for a room, again for cleared; right-click for its kind (moats, old man, item stairs, 1-8, ✕ removes it) or what the brush draws; the Remove brush clears one too. Doors: click for green, right-click for a wall (a thin red line; the same click again clears), mouse wheel up for gold, dark blue, purple, red (down: the other way round, starting at red). Rooms: wheel down for an item, up for an enemy. On a touch screen, a long press does what the wheel does. Keys (the defaults; change them with Keys at the top), with the mouse on a room: 1-8 a numbered stairs room, I item stairs, G Ganon, Z Zelda, H horizontal moat, V vertical moat, O circle moat, P ?, C Chevy (the same key again takes it off). With a room's item window open: K key, B bomb, I item, P potion, T triforce, M map, C compass, R rupees. On a BLOCKED box: L ladder, R recorder, A bow, M bait, B bomb, K key, C combat. The row above the nickname picks that level's set (its nicknames, item column and outline); Custom (Chaos or Mixed) offers every dungeon of every set; the nickname list keeps only the dungeons whose outline holds every room you have marked.</p>
   </section>
 
   <section class="panel notes">
@@ -94,10 +95,19 @@
     <button id="c-yes" type="button">Clear</button> <button id="c-no" type="button" class="quiet">Keep</button></div>
 </div>
 
+<div id="keybox" class="confirm keybox" hidden>
+  <div class="box" role="dialog" aria-label="Hotkeys">
+    <h2>Hotkeys</h2>
+    <p class="khelp">Click a key, then press the new one. Backspace leaves it with no key. A key already used in the same group moves over (the other one is left without). Kept in this browser; a new run keeps them.</p>
+    <div id="keylist"></div>
+    <div class="kbtns"><button id="k-reset" type="button" class="quiet">Defaults</button> <button id="k-done" type="button">Done</button></div>
+  </div>
+</div>
+
 <footer>Saved in this browser as you go. Layout inspired by
   <a href="https://github.com/TheGobOne/ZoraTracker" target="_blank" rel="noopener">ZORATracker</a> by TheGobOne,
   itself based on brianmcn's Z1R tracker. <a href="../">Back to the randomizer</a></footer>
-<script src="shapes.js?v=0.489"></script>
-<script src="tracker.js?v=0.489"></script>
+<script src="shapes.js?v=0.490"></script>
+<script src="tracker.js?v=0.490"></script>
 </body>
 </html>
