@@ -472,36 +472,32 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
         return seen
 
     def zelda_at(z):
-        """(1.0) Zelda in room z: every way in a shutter on the far side, opened by the Triforce of Power (the room's
-        trigger LAST_BOSS: 'zguard' rooms; Ganon's has it already); a way from another special room walled up."""
+        """(1.0) Zelda in room z: (owner 2026-11-29) one way in, her south wall's (as the original game's room), a
+        shutter on the far side opened by the Triforce of Power (that room's trigger LAST_BOSS: 'zguard'; Ganon's has
+        it already); her other walls solid. Not here if the room south of her isn't the level's, is another special
+        room, or the level can't do without her room."""
+        y = nb(z, S_)
+        if y not in cells or piece[y] != piece[z] or y in hidden or (y in roles and roles[y] != "ganon"):
+            return False
         saved = {x: list(walls[x]) for x in cells}
-        guards, ways = [], 0
-        for t in range(4):
-            y = nb(z, t)
-            if y not in cells or piece[y] != piece[z]:
-                continue
-            door = walls[z][t] != WALL or walls[y][OPP[t]] != WALL
-            if y in roles and roles[y] != "ganon" or y in hidden:
-                walls[z][t] = walls[y][OPP[t]] = WALL
-            elif door:
-                walls[z][t], walls[y][OPP[t]] = OPEN, SHUT
-                ways += 1
-                if roles.get(y) != "ganon":
-                    guards.append(y)
-        if not ways:
-            opts = [t for t in range(4) if nb(z, t) in cells and piece[nb(z, t)] == piece[z]
-                    and nb(z, t) not in roles and nb(z, t) not in hidden]
-            if opts:
-                t = rng.choice(opts); y = nb(z, t)
-                walls[z][t], walls[y][OPP[t]] = OPEN, SHUT
-                guards.append(y); ways = 1
-        if not ways or len(reach_without(z)) != len(cells) - 1 or len(reach(graph())) != len(cells):
+        for t in (N_, E_, W_):
+            w = nb(z, t)
+            walls[z][t] = WALL
+            if w in cells:
+                walls[w][OPP[t]] = WALL
+        if roles.get(y) == "ganon":
+            walls[z][S_], walls[y][N_] = OPEN, OPEN           # (his side shut with his other ways)
+            guards = []
+        else:
+            walls[z][S_], walls[y][N_] = OPEN, SHUT
+            guards = [y]
+        if len(reach_without(z)) != len(cells) - 1 or len(reach(graph())) != len(cells):
             for x in cells:
                 walls[x] = saved[x]
             return False
         roles[z] = "zelda"
-        for y in guards:
-            roles[y] = "zguard"
+        for g in guards:
+            roles[g] = "zguard"
         return True
 
     if cls == "L9" and v10:
