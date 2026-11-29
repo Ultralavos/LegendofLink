@@ -255,6 +255,26 @@ def heavy_screens(rom, notes):
     patch(rom, 4, 0x8E4F, bytes([0xAD, 0x65, 0x06]), bytes([0x20, pa & 0xFF, pa >> 8]))
 
 
+def tileobj_reset(rom, notes):
+    """(Seeded, 2026-11-29) An overworld screen's tile object (slot 11: a rock, wall, tree, gravestone) only from its
+    own layout: LayoutRoomOrCaveOW (bank 5 $AA1B) clears RoomTileObjType / X / Y ($052B-$052D) first. Leaving a level,
+    the game lays out screen A1 before Link's screen; A1's secret wall ($63 at column 3, row 1) stayed in the record,
+    and a screen with no tile object of its own (F7 with its bush burned) took it in place of its Zora: a stray rock
+    wall that a push / bomb later 'found' (the secret tune, a rock and stairs in F7's lake)."""
+    import lol_fixed
+    from lol_newups import free_in
+    if not lol_fixed.FIXED:
+        return
+    def stub(o):
+        a = Asm(o)
+        a.b(0xA9, 0x00).abs(0x8D, 0x052B).abs(0x8D, 0x052C).abs(0x8D, 0x052D).abs(0xAD, 0x6BAF).b(0x60)
+        return a
+    at = free_in(rom, 5, len(stub(0x8000).bytes()), 0x8000, 0xB000)     # (low: the $B000+ room is spoken for)
+    place(rom, 5, at, stub(at).bytes())
+    patch(rom, 5, 0xAA1B, bytes([0xAD, 0xAF, 0x6B]), bytes([0x20, at & 0xFF, at >> 8]))
+    notes.append(f"overworld tile object: cleared before each layout (bank 5 ${at:04X})")
+
+
 def caves(rom, notes):
     import lol_v3core as V
     import lol_modes
