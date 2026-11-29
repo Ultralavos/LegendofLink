@@ -398,6 +398,8 @@ function renderMap() {
       cell.onclick = (e) => { e.stopPropagation(); xout(); };
       cell.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); menu(); };
       longPress(cell, menu);
+      cell.onmouseenter = () => { hover = { t: "ow", s }; };
+      cell.onmouseleave = () => { if (hover && hover.s === s) hover = null; };
     }
     map.append(cell);
   }
@@ -883,6 +885,8 @@ function renderDun() {
     const i = row * 8 + col;
     const c = d.cells[i] || {};
     const cell = el("button", { type: "button", className: "room" + (c.r ? " r" + c.r : ""), title: "ABCDEFGH"[row] + (col + 1) });
+    cell.onmouseenter = () => { hover = { t: "dun", i }; };
+    cell.onmouseleave = () => { if (hover && hover.i === i) hover = null; };
     cell.style.gridRow = String(row * 2 + 1); cell.style.gridColumn = String(col * 2 + 1);
     const it = RITEMS.find((x) => x[0] === c.it);
     if (it) cell.append(it[1] ? el("img", { src: "img/" + it[1], className: "rit px", alt: it[2], draggable: false })
@@ -1052,6 +1056,50 @@ function openOMRoom(n, cell) {
 function closeRoomItems() { $("rpick").hidden = true; rpicking = null; }
 document.addEventListener("click", (e) => { if (rpicking !== null && !$("rpick").contains(e.target)) closeRoomItems(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeRoomItems(); });
+// (owner 2026-11-29) hotkeys, for the square or room under the mouse. Overworld: 1-9 a level, A-D a shrine, S a shop,
+// U an upgrade cave (the same key again takes it off), X an X. Dungeon map: 1-8 a numbered stairs room, I item stairs
+// (again: a plain room). Not while typing, nor with Ctrl / Alt / Cmd.
+let hover = null;
+function owHot(s, v) {
+  if (S.ow[s] === v) { delete S.ow[s]; save(); renderMap(); renderAll(); return; }
+  if (/^[LS]/.test(v)) for (const [k, x] of Object.entries(S.ow)) if (+k !== s && x === v) delete S.ow[k];   // (moved here)
+  if (S.ow[s] === "armos") { delete S.owArm[s]; revoke("armos:" + s); }
+  if (S.ow[s] === "shop" && v !== "shop") { delete S.owBuy[s]; revoke("shop:" + s); }
+  delete S.owX[s];
+  S.ow[s] = v; save(); closePicker(); renderMap();
+  if (/^[LS]/.test(v)) { S.cur = v.slice(1); save(); if (brush === "O" && isShrine(S.cur)) brush = "room"; renderBrushes(); renderDun(); }
+}
+function dunHot(i, k) {
+  const d = dun(S.cur), c = d.cells[i] || {};
+  if (c.k === k) delete c.k;
+  else {
+    if (/^n/.test(k) && Object.entries(d.cells).filter(([j, o]) => +j !== i && o.k === k).length >= 2) return;   // (a pair)
+    if (c.m === "O") delete c.m;
+    c.k = k;
+  }
+  if (!c.r) c.r = 1;
+  d.cells[i] = c; save(); closeRoomItems(); renderDun(); renderOM();
+}
+document.addEventListener("keydown", (e) => {
+  if (!hover || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const k = e.key.length === 1 ? e.key.toUpperCase() : "";
+  if (!k) return;
+  if (hover.t === "ow") {
+    const s = hover.s;
+    if (/^[1-9]$/.test(k)) owHot(s, "L" + k);
+    else if (/^[ABCD]$/.test(k)) owHot(s, "S" + k);
+    else if (k === "S") owHot(s, "shop");
+    else if (k === "U") owHot(s, "up");
+    else if (k === "X") { if (S.owX[s]) delete S.owX[s]; else S.owX[s] = 1; save(); renderMap(); }
+    else return;
+  } else if (hover.t === "dun") {
+    if (/^[1-8]$/.test(k)) dunHot(hover.i, "n" + k);
+    else if (k === "I") dunHot(hover.i, "stair");
+    else return;
+  } else return;
+  e.preventDefault();
+});
 $("dname").addEventListener("change", (e) => { dun(S.cur).name = e.target.value; save(); renderDTabs(); drawShape(); });
 // the chosen nickname's outline: a faint line around its rooms on this map (SHAPES: shapes.js)
 function drawShape() {
