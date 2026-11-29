@@ -14,7 +14,7 @@ import hashlib
 import os
 from lol_af import Asm, BANK, place, patch
 
-VERSION = "0.424"
+VERSION = "0.425"
 TITLE_ROWS = {0x2240: "LEGEND OF LINK", 0x2260: "BETA " + VERSION}   # (24 free columns: 4-27)
 SEED_ROW = 0x2280                     # PUSH START BUTTON's (22 free columns: 6-27)
 HEADING = 0x1A128                     # file offset: the heading record's length byte (bank 6 $A118)
@@ -153,6 +153,11 @@ def apply_code(rom: bytearray, notes: list) -> None:
     for at, n in SPRITE_BLOCKS + BG_BLOCKS + tuple(lol_bombup.SPRITE_COPIES) + LINK_COLOR_BYTES + FLASH_BYTES:  # (and Link's
         # colors, and the flashes)
         plain[at:at + n] = bytes(n)
+    import lol_patra                    # (the Fire Sage's copy of the old man: PRG1's, as a clean ROM has it)
+    if lol_patra.PICS_AT is not None:
+        v = lol_patra.VANILLA_TILES
+        v += bytes(int(f"{b:08b}"[::-1], 2) for b in v)
+        plain[lol_patra.PICS_AT:lol_patra.PICS_AT + 64] = v
     for (at, n), (old, new) in zip(CTRL1_BYTES, CTRL1_PATCH):   # (the controller setting: as without it)
         if plain[at:at + n] == new:
             plain[at:at + n] = old
