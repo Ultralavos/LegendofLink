@@ -113,6 +113,22 @@ def roll(weights, r):
     return sorted(ent, key=lambda k: -r.random() ** (1 / weights[k]))
 
 
+# (owner 2026-11-29) level 9's item cellar (not the potion's): an ordered list per heart-container tier (1-8, 9-12,
+# 13-16), rolled from these odds at seed generation; when Link first walks into the cellar, the first line he hasn't
+# maxed gives its next step. All four maxed: the magic key (5 keys or fewer, no magic key yet), else a bomb upgrade,
+# else (bomb capacity maxed) an XP bag - or the letter, in a seed that has it, if he hasn't got it.
+L9_LINES = ["arrow upgrade", "ring upgrade", "sword upgrade", "book upgrade"]
+L9_ODDS = [{"arrow upgrade": 70, "ring upgrade": 10, "sword upgrade": 10, "book upgrade": 10},
+           {"arrow upgrade": 30, "book upgrade": 10, "sword upgrade": 30, "ring upgrade": 30},
+           {"arrow upgrade": 25, "book upgrade": 25, "sword upgrade": 25, "ring upgrade": 25}]
+
+
+def l9_lists():
+    """Three lists (tiers 1-8, 9-12, 13-16 containers) of line indexes into L9_LINES."""
+    r = rng("level 9 item cellar")
+    return [[L9_LINES.index(n) for n in roll(o, r)] for o in L9_ODDS]
+
+
 def label(h):
     return "1-3" if h <= 3 else str(h)
 

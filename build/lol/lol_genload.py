@@ -1139,7 +1139,10 @@ def apply(rom: bytearray, notes: list) -> None:
             a.b(*V3.far(14, UM.V_UL9)).abs(0x4C, "dfx_o")
         else:
             a.b(0xA9, 0x20).br(0xD0, "dfx_o")
-        a.label("dfx_9b").abs(0xB9, REC + 4).abs(0x4C, "dfx_o")
+        # (owner 2026-11-29) the item cellar: picked the first time Link walks in (REC+4 $FF until then), kept
+        a.label("dfx_9b").abs(0xB9, REC + 4).b(0xC9, 0xFF).br(0xF0, "dfx_9p").abs(0x4C, "dfx_o")
+        a.label("dfx_9p").b(0x98, 0x48).abs(0x20, "l9p").b(0x85, 0x08, 0x68, 0xA8, 0xA5, 0x08).abs(0x99, REC + 4)
+        a.abs(0x4C, "dfx_o")
         a.label("dfx_n").br(0x90, "dfx_l").b(0xA9, 0x29).br(0xD0, "dfx_o")               # (a shrine: none; XP)
         a.label("dfx_l").b(0x38, 0xE9, 0x01, 0x85, 0x08, 0x0A, 0x65, 0x08, 0x18).abs(0x7D, 0x0103)
         a.b(*V3.far(V10.DEAL_BANK, deal))
@@ -1150,6 +1153,7 @@ def apply(rom: bytearray, notes: list) -> None:
             a.abs(0x8D, SAVE_X).b(0x68, 0xA8, 0x68, 0xAA).abs(0xAD, SAVE_X)           # (X, Y kept)
             a.label("dfx_f")
         a.abs(0x4C, lol_choice.FIX_AT)
+        _l9_pick(a)
     elif lol_fixed.FIXED and lol_choice.DECK_FAR is not None:
         # (owner 2026-11-26) the item deck's draw (far-called by the reward hook for a generated level's item room, in
         # place of the fixer; A = SUB_IT[Y], Y the room's index 0 / 1): $FF, not drawn yet: the deck's next card, kept
@@ -1262,6 +1266,46 @@ def apply(rom: bytearray, notes: list) -> None:
         notes.append("dungeons (the build's): " + lol_fixed.describe())
 
 
+
+
+def _l9_pick(a):
+    """(owner 2026-11-29) l9p: A = level 9's item cellar item for Link now (lol_v10.L9_ODDS's list for his heart
+    containers: the first line not maxed, its next step; then the magic key, a bomb upgrade, an XP bag / the letter).
+    X used; T0, T0 + 1 (scratch)."""
+    import lol_v10 as V10
+    import lol_uptable as UT
+    lists = V10.l9_lists()
+    HV, ARW, RING, SWORD, BOOK, MKEY, KEYS, MAXB, HAVE_LETTER = (0x066F, 0x0659, 0x0662, 0x0657, 0x0661, 0x0664,
+                                                                  0x066E, 0x067C, 0x0666)
+    zl, hs = UT.bit("zombie link"), UT.bit("heart snubber")
+    T0 = 0x0130                         # (scratch, stack page: as gf_up's)
+    a.label("l9p").abs(0xAD, HV).b(0x4A, 0x4A, 0x4A, 0x4A, 0xA2, 0x00, 0xC9, 0x08).br(0x90, "l9_t")  # containers-1
+    a.b(0xA2, 0x04, 0xC9, 0x0C).br(0x90, "l9_t").b(0xA2, 0x08)
+    a.label("l9_t").abs(0x8E, T0).b(0xA9, 0x04).abs(0x8D, T0 + 1)                  # T0: the list's place; T0+1 left
+    a.label("l9_l").abs(0xAE, T0).abs(0xBD, "l9_lists").br(0xF0, "l9_c0")
+    a.b(0xC9, 0x01).br(0xF0, "l9_c1").b(0xC9, 0x02).br(0xF0, "l9_c2")
+    # book: red, blue
+    a.abs(0xAE, BOOK).b(0xE0, 0x02).br(0xB0, "l9_nx").abs(0xBD, "l9_bk").b(0x60)
+    a.label("l9_c0").abs(0xAE, ARW).b(0xE0, 0x02).br(0xB0, "l9_nx").abs(0xBD, "l9_ar").b(0x60)       # arrows
+    a.label("l9_c1").abs(0xAD, zl[0]).b(0x29, zl[1]).br(0xD0, "l9_nx")                              # ring
+    a.abs(0xAE, RING).b(0xE0, 0x02).br(0xB0, "l9_nx").abs(0xBD, "l9_rg").b(0x60)
+    a.label("l9_c2").abs(0xAD, hs[0]).b(0x29, hs[1]).br(0xD0, "l9_nx")                              # sword
+    a.abs(0xAD, 0x7FF7).br(0xF0, "l9_sw").abs(0xAD, MAXB).b(0xC9, 32).br(0xB0, "l9_nx").b(0xA9, 0x24, 0x60)
+    a.label("l9_sw").abs(0xAE, SWORD).b(0xE0, 0x03).br(0xB0, "l9_nx").abs(0xBD, "l9_sd").b(0x60)
+    a.label("l9_nx").abs(0xEE, T0).abs(0xCE, T0 + 1).br(0xD0, "l9_l")
+    # all four maxed: the magic key (none yet, 5 keys or fewer), a bomb upgrade, an XP bag / the letter
+    a.abs(0xAD, MKEY).br(0xD0, "l9_b").abs(0xAD, KEYS).b(0xC9, 0x06).br(0xB0, "l9_b").b(0xA9, 0x0B, 0x60)
+    a.label("l9_b").b(0xA9, 0x14).abs(0xAC, 0x7FF7).br(0xF0, "l9_cap").b(0xA9, 0x20)
+    a.label("l9_cap").abs(0xCD, MAXB).br(0xF0, "l9_x").br(0x90, "l9_x").b(0xA9, 0x24, 0x60)
+    a.label("l9_x")
+    if V10.has_letter():
+        a.abs(0xAD, HAVE_LETTER).br(0xD0, "l9_xp").b(0xA9, V10.LETTER, 0x60)
+    a.label("l9_xp").b(0xA9, 0x2A, 0x60)
+    a.label("l9_lists").b(*[k for lst in lists for k in lst])
+    a.label("l9_ar").b(0x08, 0x09).label("l9_rg").b(0x12, 0x13).label("l9_sd").b(0x02, 0x02, 0x03)
+    a.label("l9_bk").b(0x11, 0x25)
+    return a
+
 def gen_force(a, V_IDX, V_OFF, A15, STORE, N_ENT):
     """lol_entrances' roll (bank 6), label "gen_make": A = the rolled destination. A level 1-9 or shrine A-D gets a
     free design that may take it (keeping enough designs that can be levels 7-8 for those still to come) and its
@@ -1293,7 +1337,12 @@ def gen_force(a, V_IDX, V_OFF, A15, STORE, N_ENT):
         a.label("gm_go").b(0x48).abs(0x20, "gf_slotrec").b(0xA2, 0x00)
         a.label("gx_c").abs(0xB9, "gx_tab").abs(0x99, REC).b(0xC8, 0xE8, 0xE0, 0x05).br(0xD0, "gx_c")
         a.b(0x68, 0x48, 0xC9, 0x09).br(0xD0, "gx_r")
-        a.b(0x88, 0x88, 0x88, 0x88, 0x88).abs(0x20, "gf_up").abs(0x99, REC + 4)
+        import lol_v10 as _V10
+        import lol_choice as _LC
+        if _V10.ON and _LC.DECK_FAR is not None:            # (1.0: picked when Link first enters the cellar)
+            a.b(0x88, 0x88, 0x88, 0x88, 0x88, 0xA9, 0xFF).abs(0x99, REC + 4)
+        else:
+            a.b(0x88, 0x88, 0x88, 0x88, 0x88).abs(0x20, "gf_up").abs(0x99, REC + 4)
         a.label("gx_r").b(0x68, 0x38, 0x60)
         a.label("gx_tab").b(*[x for r in lol_fixed.records() for x in r])
     else:
