@@ -32,6 +32,10 @@ The page will build that library from the chosen footprints instead of `v2_grids
 
 - Shapes makes four new grids like LoL's: one grid with 8 random shapes, one with 6, one with 4, one with 3
   (21 shapes). Each shape is 12-60 rooms.
+- (Seeded games, owner 2026-11-28) the counts are rolled: the 3-shape grid (grid 3) 3, grid 1 4-6, grid 2 5-7,
+  the shrines' grid (grid 4) 6-8 (9-10 don't fit at 12 rooms a shape plus the cellars). Each shape grows in a style
+  of its own, at random: blob (as before), snake, branch (a tree) or arms (straight lines). Unseeded games keep
+  8 / 6 / 4 / 3 blobs.
 - Which shapes a level may use, by room count:
   - Levels 1-3 and every shrine: 12-20 rooms (shrines take the smallest shapes first); levels 1-3 may also take
     the 6-shape grid's shapes of 20 rooms or fewer

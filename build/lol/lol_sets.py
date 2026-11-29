@@ -3,7 +3,8 @@
 A set is four grids in the shape lol_genload reads from v2_grids/grids.txt: per grid (1-4) 8 rows of 16 squares,
 each square '.' (free: cellars) or a letter, the letter's dungeon name, and each dungeon's level classes.
 
-Shapes (the owner's rules, 2026-11-24): grid 4 holds 8 random shapes, grid 2 holds 6, grid 1 holds 4, grid 3 holds
+Shapes (the owner's rules, 2026-11-24; seeded games since 2026-11-28: grid 3 holds 3, grid 1 4-6, grid 2 5-7,
+grid 4 6-8, each shape grown in a style of its own, plan_sizes_v10 / STYLES): grid 4 holds 8 random shapes, grid 2 holds 6, grid 1 holds 4, grid 3 holds
 3; a shape is 12-60 rooms. By room count: levels 1-3 and the shrines 12-20, levels 4-5 15-30, levels 6-8 20-45,
 level 9 30-60. The sizes are drawn so every level has at least one shape (7 of 12-20 for levels 1-3 and the four
 shrines, 2 of 15-30, 3 of 20-45, 1 of 30-60), and each grid keeps the free squares its shapes' cellars need.
@@ -35,12 +36,29 @@ def free_needed(sizes, pools=None):
 
 
 def plan_sizes(rng):
-    """The 21 sizes per grid: grid 4 (8 shapes) 12-14 rooms, grid 2 (6) 15-22, grid 1 (4) 20-30, grid 3 (3, the
-    large ones) 30-40; each grid keeps the free squares its cellars need."""
+    """The sizes per grid: grid 4 (8 shapes) 12-14 rooms, grid 2 (6) 15-22, grid 1 (4) 20-30, grid 3 (3, the
+    large ones) 30-40; each grid keeps the free squares its cellars need. (Seeded, owner 2026-11-28: the counts
+    are rolled, plan_sizes_v10.)"""
+    import lol_fixed
+    if lol_fixed.FIXED:
+        return plan_sizes_v10(rng)
     while True:
         sizes = {4: sorted(rng.randint(12, 14) for _ in range(8)), 2: [rng.randint(15, 22) for _ in range(6)],
                  1: [rng.randint(20, 30) for _ in range(4)], 3: [rng.randint(30, 40) for _ in range(3)]}
         pools = {4: [], 2: [], 1: [], 3: ["L9"]}            # (grid 3 holds level 9: its transport cellars)
+        if all(sum(sizes[g]) + free_needed(sizes[g], pools[g]) <= ROWS * COLS - 6 for g in sizes):
+            return sizes, pools
+
+
+def plan_sizes_v10(rng):
+    """(Seeded, owner 2026-11-28) grid 3 holds 3 shapes (30-40 rooms: level 9's grid), grid 1 4-6 (15-30), grid 2
+    5-7 (12-22), grid 4 6-8 (12-14: the shrines'); each grid keeps the free squares its cellars need."""
+    while True:
+        n = {3: 3, 1: rng.randint(4, 6), 2: rng.randint(5, 7), 4: rng.randint(6, 8)}
+        rr = {3: (30, 40), 1: (15, 30), 2: (12, 22), 4: (12, 14)}
+        sizes = {g: [rng.randint(*rr[g]) for _ in range(n[g])] for g in (4, 2, 1, 3)}
+        sizes[4].sort()
+        pools = {4: [], 2: [], 1: [], 3: ["L9"]}
         if all(sum(sizes[g]) + free_needed(sizes[g], pools[g]) <= ROWS * COLS - 6 for g in sizes):
             return sizes, pools
 
@@ -75,7 +93,19 @@ def assign(shapes, rng):
     return out
 
 
-def _grow(grid, start, size, rng):
+# (seeded, owner 2026-11-28) wild shapes: each shape grows in a style of its own, not only the blob
+STYLES = ("blob", "snake", "branch", "arms")
+
+
+def _style(rng):
+    import lol_fixed
+    return rng.choice(STYLES) if lol_fixed.FIXED else "blob"
+
+
+def _grow(grid, start, size, rng, style="blob"):
+    """A shape of size rooms from start. Its next room is a free square next to it, weighted by style: blob prefers
+    squares touching two or more of its rooms; snake, one touching only the room just added; branch, ones touching
+    only one room (a tree); arms, ones that carry a straight line on (two in a row behind)."""
     cells = [start]
     grid[start] = -2
     frontier = set()
@@ -90,14 +120,26 @@ def _grow(grid, start, size, rng):
     while len(cells) < size:
         if not frontier:
             return None
-        # blobby: prefer squares touching two or more of the shape
         fl = sorted(frontier)
         w = []
+        last = cells[-1]
         for c in fl:
             r, k = divmod(c, COLS)
-            t = sum(1 for dr, dk in ((-1, 0), (1, 0), (0, -1), (0, 1))
-                    if 0 <= r + dr < ROWS and 0 <= k + dk < COLS and grid[(r + dr) * COLS + k + dk] == -2)
-            w.append(1 + 3 * (t - 1))
+            ns = [(r + dr) * COLS + k + dk for dr, dk in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                  if 0 <= r + dr < ROWS and 0 <= k + dk < COLS and grid[(r + dr) * COLS + k + dk] == -2]
+            t = len(ns)
+            if style == "blob":                 # blobby: prefer squares touching two or more of the shape
+                w.append(1 + 3 * (t - 1))
+            elif style == "snake":
+                w.append((8 if last in ns else 1) if t == 1 else 0.15)
+            elif style == "branch":
+                w.append({1: 4, 2: 1}.get(t, 0.2))
+            else:                               # arms: straight on from a room with one behind it
+                p = ns[0]
+                pr, pk = divmod(p, COLS)
+                br, bk = 2 * pr - r, 2 * pk - k
+                line = t == 1 and 0 <= br < ROWS and 0 <= bk < COLS and grid[br * COLS + bk] == -2
+                w.append(6 if line else 1 if t == 1 else 0.2)
         c = rng.choices(fl, weights=w)[0]
         frontier.discard(c)
         grid[c] = -2
@@ -124,7 +166,7 @@ def make_grid(sizes, rng, pools=None, tries=2000):
         shapes, ok = [], True
         for i, n in sorted(enumerate(sizes), key=lambda x: -x[1]):
             empty = [c for c in range(ROWS * COLS) if grid[c] == -1]
-            cells = _grow(grid, rng.choice(empty), n, rng)
+            cells = _grow(grid, rng.choice(empty), n, rng, _style(rng))
             if cells is None or not map_ok(cells):
                 ok = False
                 break
