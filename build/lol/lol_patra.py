@@ -39,7 +39,7 @@ def apply(rom: bytearray, notes: list) -> None:
     assert tuple(rom[b4 + 0xABCF:b4 + 0xABD6]) == VANILLA_STARTS
     global OLD_MAN_TILES, MIRRORED
     OLD_MAN_TILES = bytes(rom[OLD_MAN_AT:OLD_MAN_AT + 32])
-    assert OLD_MAN_TILES[:8].hex() == "000a00000c1f3c7f", OLD_MAN_TILES[:8].hex()
+    # (2026-11-28) no check of the tiles: a custom-sprite ROM (the page takes them) has its own old man, copied as is
     MIRRORED = bytes(int(f"{b:08b}"[::-1], 2) for b in OLD_MAN_TILES)
     w1 = lambda c: rom[BANK(1) + c + 0x3870 - 0x8000]
     BF = w1(0x7594 + 0x48)                                                # Patra's body frame
