@@ -541,7 +541,12 @@ def apply(rom: bytearray, notes: list) -> None:
         return t.label("r_let").b(0, *[11 + AF_LEVELS.index(lv) for lv in range(1, 7)])
     def b_hi(org):                                      # $24+ (TakeItem's own rest is skipped after)
         t = Asm(org)
-        t.label("hi").b(0xC9, BOMB_UP).br(0xD0, "new")
+        import lol_fixed
+        if lol_fixed.FIXED:             # (seeded, 2026-11-29) the blue book ($25) found in a level: the book blue
+            t.label("hi").b(0xC9, 0x25).br(0xD0, "hi_b").b(0xA9, 0x02).abs(0x8D, 0x0661).b(0x60)
+            t.label("hi_b").b(0xC9, BOMB_UP).br(0xD0, "new")
+        else:
+            t.label("hi").b(0xC9, BOMB_UP).br(0xD0, "new")
         t.b(0xA9, 0x14).abs(0xAC, 0x7FF7).br(0xF0, "cap").b(0xA9, 0x20)         # (to 20; swordless 32)
         t.label("cap").abs(0x8D, 0x0173).abs(0xAD, MAX_BOMBS).abs(0xCD, 0x0173).br(0xB0, "full")
         t.b(0x69, 0x04).abs(0x8D, MAX_BOMBS)
