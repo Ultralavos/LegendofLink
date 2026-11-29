@@ -357,6 +357,7 @@ def main():
     lol_xray.apply(rom, notes)
     import lol_heavy
     lol_heavy.apply(rom, notes)
+    lol_heavy.tileobj_reset(rom, notes)          # (seeded: each screen's tile object from its own layout)
     import lol_secret
     lol_secret.apply(rom, notes)
     import lol_infoshop
