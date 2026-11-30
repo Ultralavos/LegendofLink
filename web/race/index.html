@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legend of Link Race Layout</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: a fixed 1920x1080 stage (OBS browser source size) scaled to fit; two 4:3 game windows at the edges,
+   both players' items meeting in the middle, dungeon rows under each game. Single dark look, made for streams. */
+:root {
+  --ground: #0d1117;      /* stage */
+  --panel: #161c25;       /* tracker cells */
+  --line: #2a3442;
+  --ink: #e8edf4;
+  --dim: #6b7787;
+  --blue: #3c9cfc;        /* found the dungeon */
+  --gold: #fcd04c;        /* got the triforce */
+  --red: #e4572e;
+  --pixel: "Press Start 2P", ui-monospace, monospace;
+  --ui: "Inter", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--ground); color: var(--ink); }
+body { margin: 0; font-family: var(--ui); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
+
+/* controls (hidden in OBS mode) */
+.strip .bar { margin-top: 12px; }
+.strip .bar label { font-size: 14px; }
+.strip .bar input[type=text], .strip .bar select, .strip .bar button { font-size: 16px; }
+.strip .bar .chk { font-size: 16px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin-bottom: 14px; }
+.bar label { display: grid; gap: 4px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.bar input[type=text], .bar select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: 14px var(--ui); min-width: 0; width: 170px; }
+.bar button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: 600 13px var(--ui); cursor: pointer; }
+.bar button:hover { border-color: var(--blue); }
+.bar button:focus-visible, .bar input:focus-visible, .bar select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.bar .chk { display: flex; gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); }
+.help { font-size: 13px; color: var(--dim); margin: 0 0 14px; max-width: 75ch; line-height: 1.5; }
+.help b { color: var(--ink); font-weight: 600; }
+body.obs { padding: 0; overflow: hidden; }
+body.obs .help { display: none; }
+
+/* the stage */
+.fit { position: relative; width: 100%; max-width: 100%; overflow: hidden; }
+.board { position: absolute; left: 0; top: 0; width: 1920px; height: 1500px; transform-origin: 0 0; user-select: none; -webkit-user-select: none; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: var(--ground); }
+
+.game { position: absolute; top: 76px; width: 768px; height: 576px; }
+.game.p1 { left: 0; } .game.p2 { left: 1152px; }
+.guide .game { background: repeating-linear-gradient(45deg, #1b2330 0 16px, #18202b 16px 32px); display: grid; place-items: center; }
+.game span { font: 14px var(--pixel); color: #3b4757; }
+body:not(.guide) .game span { display: none; }
+
+.head { position: absolute; top: 0; width: 768px; height: 76px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; box-sizing: border-box; }
+.head.p1 { left: 0; } .head.p2 { left: 1152px; }
+.name { font: 22px var(--pixel); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 290px; }
+.head.p2 .name { text-align: right; }
+.slots { display: flex; gap: 8px; }
+.slot { width: 56px; height: 56px; border-radius: 8px; border: 2px dashed var(--line); box-sizing: border-box; display: grid; place-items: center; cursor: pointer; }
+.slot:hover, .slot.pick { border-color: var(--gold); }
+.slot.full { border: 0; }
+.slot img { width: 52px; height: 52px; image-rendering: pixelated; }
+body.obs .slot:not(.full):not(.pick) { border-color: transparent; }
+.timer { font: 30px var(--pixel); font-variant-numeric: tabular-nums; cursor: pointer; color: var(--ink); padding: 6px 8px; border-radius: 6px; }
+.timer small { font-size: 16px; color: var(--dim); }
+.timer.run { color: #7fe08a; } .timer.done { color: var(--gold); }
+
+/* centre: items, player 1's column then player 2's */
+.mid { position: absolute; left: 768px; top: 0; width: 384px; height: 1080px; }
+.logo { height: 76px; display: grid; place-items: center; font: 13px var(--pixel); color: var(--dim); letter-spacing: .12em; text-align: center; line-height: 1.6; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; height: 576px; }
+.items { display: grid; grid-template-columns: repeat(3, 56px); grid-auto-rows: 64px; gap: 6px 4px; justify-content: center; align-content: center; }
+.cols .items:first-child { border-right: 2px solid var(--line); }
+.it { position: relative; display: grid; place-items: center; cursor: pointer; border-radius: 8px; }
+.it:hover { background: var(--panel); }
+.it img { width: 48px; height: 48px; image-rendering: pixelated; transition: filter .12s, opacity .12s; }
+.it.off img { filter: grayscale(1) brightness(.55); opacity: .35; }
+.pips { position: absolute; bottom: 0; display: flex; gap: 3px; }
+.pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.pips i.on { background: var(--ink); }
+.hearts b { position: absolute; font: 13px var(--pixel); color: var(--ink); text-shadow: 0 0 3px #000, 0 0 3px #000; bottom: 4px; right: 2px; }
+
+.score { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; text-align: center; }
+.score div { display: grid; gap: 10px; justify-items: center; }
+.score img { width: 40px; height: 40px; image-rendering: pixelated; }
+.score b { font: 22px var(--pixel); color: var(--gold); }
+.score span { font: 11px var(--pixel); color: var(--dim); }
+
+/* under each game: levels 1-9 */
+.dun { position: absolute; top: 676px; width: 768px; display: grid; grid-template-columns: repeat(9, 1fr); padding: 0 6px; box-sizing: border-box; }
+.dun.p1 { left: 0; } .dun.p2 { left: 1152px; }
+.lv { display: grid; justify-items: center; gap: 12px; }
+.tri { width: 74px; height: 66px; cursor: pointer; }
+.tri polygon { fill: transparent; stroke: var(--dim); stroke-width: 4; transition: fill .12s, stroke .12s; }
+.tri text { font: 20px var(--pixel); fill: var(--dim); }
+.tri.s1 polygon { fill: var(--blue); stroke: var(--blue); } .tri.s1 text { fill: #08121e; }
+.tri.s2 polygon { fill: var(--gold); stroke: var(--gold); } .tri.s2 text { fill: #2a1d00; }
+.om { width: 44px; height: 44px; image-rendering: pixelated; cursor: pointer; transition: filter .12s, opacity .12s; border-radius: 6px; }
+.om.off { filter: grayscale(1) brightness(.5); opacity: .35; }
+.om.on { filter: drop-shadow(0 0 6px rgba(252,208,76,.8)); }
+.spots { display: flex; align-items: center; gap: 4px; min-height: 22px; }
+.spots .sl { font: 16px var(--pixel); color: var(--dim); padding: 0 1px; }
+.box { width: 16px; height: 16px; border: 2px solid var(--dim); border-radius: 3px; cursor: pointer; box-sizing: border-box; }
+.box.on { background: var(--ink); border-color: var(--ink); }
+.strip { position: absolute; left: 0; top: 1080px; width: 1920px; height: 420px; background: #1b1410; border-top: 4px dashed var(--red); box-sizing: border-box; padding: 18px 28px; }
+.strip > .note { font: 600 18px var(--ui); color: #c9a28a; }
+.pk { display: grid; grid-template-columns: 300px 1fr; gap: 24px; margin-top: 16px; }
+.pk h3 { font: 16px var(--pixel); margin: 0 0 12px; color: var(--gold); line-height: 1.5; }
+.pk .side { display: grid; gap: 10px; align-content: start; font: 16px var(--ui); color: var(--ink); }
+.pk .side label { display: flex; gap: 8px; align-items: center; }
+.pk .side button { font: 600 16px var(--ui); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer; justify-self: start; }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.tiers h4 { margin: 0 0 6px; font: 600 15px var(--ui); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.ul { display: flex; flex-wrap: wrap; gap: 6px; }
+.ub { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px 3px 3px; font: 15px var(--ui); color: var(--ink); cursor: pointer; }
+.ub:hover { border-color: var(--gold); }
+.ub img { width: 32px; height: 32px; image-rendering: pixelated; }
+.ub.lock { opacity: .4; }
+.ub small { color: var(--dim); }
+.idle { font: 18px var(--ui); color: #8d7a6c; margin-top: 24px; }
+.tag { position: absolute; top: 906px; width: 768px; font: 11px var(--pixel); color: var(--dim); text-align: center; }
+.tag.p1 { left: 0; } .tag.p2 { left: 1152px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<p class="help"><b>Legend of Link race layout (test).</b> In OBS: a Browser source with this page's address plus <b>#obs</b>, 1920 × 1500, the bottom 420 cropped off; the runners' games above it at 768 × 576, at the left and right edges, 76 from the top. Track in the source's Interact window. Names, dungeon set and the timers' start are in the panel under the overlay.<br><b>Click</b> to mark or step an item up a tier, <b>right-click</b> (or Shift+click) to step it back down. Triangles: one click blue (found the level), two clicks gold (got its triforce). Old man: lit when found. Boxes: stairs items on the left of the slash, floor items on the right, counted for the dungeon set. Timer: click to start or stop, right-click to reset that one. <b>Upgrades:</b> click a dashed spot between a name and its timer; the list opens in the panel under the overlay, which OBS crops off the stream. Right-click a spot to empty it.</p>
+
+<div class="fit" id="fit">
+<div class="board" id="board">
+<div class="stage" id="stage">
+  <div class="head p1"><div class="name" id="name1"></div><div class="slots" id="u1"></div><div class="timer" id="t1" title="Click: start / stop. Right-click: reset"></div></div>
+  <div class="head p2"><div class="timer" id="t2" title="Click: start / stop. Right-click: reset"></div><div class="slots" id="u2"></div><div class="name" id="name2"></div></div>
+  <div class="game p1"><span>PLAYER 1 GAME · 4:3</span></div>
+  <div class="game p2"><span>PLAYER 2 GAME · 4:3</span></div>
+  <div class="mid">
+    <div class="logo">LEGEND OF LINK<br>RACE</div>
+    <div class="cols"><div class="items" id="i1"></div><div class="items" id="i2"></div></div>
+    <div class="score">
+      <div><img src="" alt="" class="tf"><b id="c1">0</b><span>TRIFORCE</span></div>
+      <div><img src="" alt="" class="tf"><b id="c2">0</b><span>TRIFORCE</span></div>
+    </div>
+  </div>
+  <div class="dun p1" id="d1"></div>
+  <div class="dun p2" id="d2"></div>
+</div>
+<div class="strip">
+  <div class="note">OFF-STREAM PANEL · below the 1080 line: crop the bottom 420 pixels off in OBS (you still see it in Interact)</div>
+  <div class="bar">
+  <label>Player 1 <input id="n1" type="text" value="" maxlength="16"></label>
+  <label>Player 2 <input id="n2" type="text" value="" maxlength="16"></label>
+  <label>Dungeon set
+    <select id="set">
+      <option value="0">LoL, 1st Quest, Random shapes, Chaos</option>
+      <option value="1">2nd Quest</option>
+      <option value="2">3rd Quest</option>
+      <option value="3">4th Quest</option>
+    </select>
+  </label>
+  <button id="go" type="button">Start both timers</button>
+  <button id="reset" type="button">Reset everything</button>
+  <label class="chk"><input id="guide" type="checkbox" checked> Show game areas</label>
+  <label class="chk"><input id="obs" type="checkbox"> OBS view</label>
+</div>
+  <div id="pk"></div>
+</div>
+</div>
+</div>
+
+<script>
+const IC = {"heart": "../tracker/img/heart.png", "sword1": "../tracker/img/sword1.png", "sword2": "../tracker/img/sword2.png", "sword3": "../tracker/img/sword3.png", "candle1": "../tracker/img/candle1.png", "candle2": "../tracker/img/candle2.png", "ring1": "../tracker/img/ring1.png", "ring2": "../tracker/img/ring2.png", "boom1": "../tracker/img/boom1.png", "boom2": "../tracker/img/boom2.png", "bow": "../tracker/img/bow.png", "arrow1": "../tracker/img/arrow1.png", "arrow2": "../tracker/img/arrow2.png", "wand": "../tracker/img/wand.png", "book1": "../tracker/img/book1.png", "book2": "../tracker/img/book2.png", "recorder": "../tracker/img/recorder.png", "raft": "../tracker/img/raft.png", "ladder": "../tracker/img/ladder.png", "bracelet": "../tracker/img/bracelet.png", "magickey": "../tracker/img/magickey.png", "shield": "../tracker/img/shield.png", "bait": "../tracker/img/bait.png", "letter": "../tracker/img/letter.png", "potion1": "../tracker/img/potion1.png", "potion2": "../tracker/img/potion2.png", "oldman": "../tracker/img/oldman.png", "triforce": "../tracker/img/triforce.png"};
+// each item: its tiers' pictures (one picture: just on / off)
+const ITEMS = [
+  ["sword1","sword2","sword3"], ["candle1","candle2"], ["ring1","ring2"],
+  ["boom1","boom2"], ["bow"], ["arrow1","arrow2"],
+  ["wand"], ["book1","book2"], ["recorder"],
+  ["raft"], ["ladder"], ["bracelet"],
+  ["magickey"], ["shield"], ["bait"],
+  ["letter"], ["potion1","potion2"]
+];
+// item spots per level 1-8, stairs (cellars) / floor, by dungeon set (the manual's table); level 9: its item cellar
+const SPOTS = ["1/2 0/2 1/1 1/1 1/1 1/1 1/1 2/1", "0/2 1/1 0/2 2/1 1/1 1/1 1/1 2/1",
+               "1/2 1/1 1/1 1/2 1/1 1/2 0/2 1/2", "0/2 0/2 0/2 1/1 0/2 1/2 0/2 1/2"]
+  .map(s => s.split(" ").map(x => x.split("/").map(Number)).concat([[1, 0]]));
+
+const UPN = ["Sword Beams", "Boomstick", "Regeneration", "Skull Ring", "Sword Mastery", "Fairy in a Bottle",
+  "Blue Like Likes", "Rupee Speed", "Ganon Boomerang", "Critter Crusher", "Statue Jammer", "Bombsmith", "Potion Pouch",
+  "Bat Potion", "Bow Mastery", "Ganon Visible", "Slow Fireballs", "Key Hoarder", "Unlimited Blue Candle", "Miser's Bow",
+  "Refilling Bomb Bag", "Map Master", "Spider Bomber", "Bow of Greed", "Holy Fire", "XP Boost", "Ghost Hunter",
+  "Healerang", "Shield Breaker", "Membership Card", "Poison Bait", "Heart Snubber", "Divining Rod", "Song of Chaos",
+  "Zombie Link", "Brain Potion", "X-ray Glasses", "Boomerang Mastery", "Bookworm", "Heavy Bracelet", "Song of Discovery"];
+const PRICE = [50, 100, 125, 50, 100, 150, 50, 100, 150, 50, 100, 150, 50, 125, 150, 25, 50, 50, 50, 50, 50, 50, 75,
+  100, 100, 100, 125, 150, 150, 200, 50, 200, 100, 25, 75, 50, 200, 75, 200, 75, 75];
+const UPI = {"0": "../manual/img/up_00.png", "1": "../manual/img/up_01.png", "2": "../manual/img/up_02.png", "3": "../manual/img/up_03.png", "4": "../manual/img/up_04.png", "5": "../manual/img/up_05.png", "6": "../manual/img/up_06.png", "7": "../manual/img/up_07.png", "8": "../manual/img/up_08.png", "9": "../manual/img/up_09.png", "10": "../manual/img/up_10.png", "11": "../manual/img/up_11.png", "12": "../manual/img/up_12.png", "13": "../manual/img/up_13.png", "14": "../manual/img/up_14.png", "15": "../manual/img/up_15.png", "16": "../manual/img/up_16.png", "17": "../manual/img/up_17.png", "18": "../manual/img/up_18.png", "19": "../manual/img/up_19.png", "20": "../manual/img/up_20.png", "21": "../manual/img/up_21.png", "22": "../manual/img/up_22.png", "23": "../manual/img/up_23.png", "24": "../manual/img/up_24.png", "25": "../manual/img/up_25.png", "26": "../manual/img/up_26.png", "27": "../manual/img/up_27.png", "28": "../manual/img/up_28.png", "29": "../manual/img/up_29.png", "30": "../manual/img/up_30.png", "31": "../manual/img/up_31.png", "32": "../manual/img/up_32.png", "33": "../manual/img/up_33.png", "34": "../manual/img/up_34.png", "35": "../manual/img/up_35.png", "36": "../manual/img/up_36.png", "37": "../manual/img/up_37.png", "38": "../manual/img/up_38.png", "39": "../manual/img/up_39.png", "40": "../manual/img/up_40.png"};
+const tierOf = i => PRICE[i] <= 50 ? 0 : PRICE[i] <= 125 ? 1 : 2;
+// when each upgrade can be offered (the site tracker's rules), from what this runner has tracked
+const IX = { sword: 0, candle: 1, ring: 2, boom: 3, bow: 4, arrow: 5, wand: 6, recorder: 8, bracelet: 11, bait: 14, potion: 16 };
+function offered(P, i) {
+  const own = j => P.ups.includes(j), has = id => P.items[IX[id]] >= 1;
+  const tri = P.tri.slice(0, 8).filter(x => x === 2).length;
+  const N = {
+    0: () => has("sword") && !own(31), 1: () => has("wand") && !own(32), 2: () => !own(34), 4: () => has("sword") && !own(31),
+    12: () => has("potion"), 13: () => has("potion") && !own(35), 14: () => has("bow") && has("arrow"),
+    18: () => P.items[IX.candle] === 1, 19: () => has("bow") && !own(23), 23: () => has("bow") && !own(19),
+    24: () => has("candle"), 25: () => P.hearts <= 3, 27: () => has("boom"), 30: () => has("bait"),
+    31: () => has("sword") && P.hearts <= 3, 32: () => has("wand") && !own(1), 33: () => has("recorder") && tri >= 1,
+    34: () => P.hearts === 3 && !has("ring") && !own(2), 35: () => own(34) && has("potion") && !own(13),
+    37: () => has("boom"), 38: () => P.hearts >= 8, 39: () => has("bracelet"), 40: () => has("recorder") };
+  return !N[i] || N[i]();
+}
+let PK = null;          // the open pick: [player, slot]
+const KEY = "lol-race-overlay";
+function fresh() {
+  const p = () => ({ items: ITEMS.map(() => 0), hearts: 3, tri: Array(9).fill(0), om: Array(9).fill(0),
+                     sp: Array.from({length: 9}, () => [0,0,0,0]), ups: [null, null, null], t0: 0, acc: 0, run: false });
+  return { names: ["", ""], set: 0, guide: true, p: [p(), p()] };
+}
+let S;
+// first visit: a race in progress, as an example
+function demo() {
+  const D = fresh();
+  Object.assign(D.p[0], { items: [2,1,1,1,0,1, 0,0,1, 1,0,0, 0,0,0, 0,1], hearts: 7, tri: [2,2,1,2,0,0,0,0,0], om: [1,1,0,1,0,0,0,0,0],
+    sp: [[1,0,1,1],[0,0,1,1],[1,0,0,0],[1,0,1,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]], ups: [0, 24, null], acc: 2907000 });
+  Object.assign(D.p[1], { items: [1,1,0,1,1,1, 0,1,0, 0,1,1, 0,0,1, 0,0], hearts: 6, tri: [2,1,2,0,0,2,0,0,0], om: [1,0,1,0,0,1,0,0,0],
+    sp: [[0,0,1,0],[0,0,0,0],[1,0,1,0],[0,0,0,0],[0,0,0,0],[1,0,1,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]], ups: [14, null, null], acc: 2934500 });
+  return D;
+}
+try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
+S.p.forEach(P => { if (!P.ups) P.ups = [null, null, null]; });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const down = e => e.type === "contextmenu" || e.shiftKey;
+function on(el, fn) {
+  el.addEventListener("click", e => { fn(down(e) ? -1 : 1); });
+  el.addEventListener("contextmenu", e => { e.preventDefault(); fn(-1); });
+}
+
+function build(pi) {
+  const P = S.p[pi], box = $("i" + (pi + 1));
+  box.innerHTML = "";
+  // heart containers first
+  const h = document.createElement("div");
+  h.className = "it hearts"; h.title = "Heart containers";
+  h.innerHTML = `<img src="${IC.heart}" alt="Hearts"><b></b>`;
+  on(h, d => { P.hearts = Math.max(3, Math.min(16, P.hearts + d)); paint(); });
+  box.appendChild(h);
+  ITEMS.forEach((tiers, k) => {
+    const el = document.createElement("div");
+    el.className = "it"; el.dataset.k = k;
+    el.innerHTML = `<img alt="${tiers[0]}">` + (tiers.length > 1 ? `<div class="pips">${tiers.map(() => "<i></i>").join("")}</div>` : "");
+    on(el, d => { P.items[k] = Math.max(0, Math.min(tiers.length, P.items[k] + d)); paint(); });
+    box.appendChild(el);
+  });
+  const us = $("u" + (pi + 1));
+  us.innerHTML = "";
+  for (let k = 0; k < 3; k++) {
+    const sl = document.createElement("div"); sl.className = "slot";
+    sl.addEventListener("click", () => { PK = (PK && PK[0] === pi && PK[1] === k) ? null : [pi, k]; picker(); paint(); });
+    sl.addEventListener("contextmenu", e => { e.preventDefault(); P.ups[k] = null; if (PK) picker(); paint(); });
+    us.appendChild(sl);
+  }
+  const dn = $("d" + (pi + 1));
+  dn.innerHTML = "";
+  for (let L = 0; L < 9; L++) {
+    const c = document.createElement("div"); c.className = "lv";
+    c.innerHTML = `<svg class="tri" viewBox="0 0 74 66" role="button" aria-label="Level ${L + 1}"><polygon points="37,4 70,62 4,62"/><text x="37" y="55" text-anchor="middle">${L + 1}</text></svg>
+      <img class="om" src="${IC.oldman}" alt="Old man, level ${L + 1}"><div class="spots"></div>`;
+    on(c.querySelector(".tri"), d => { P.tri[L] = (P.tri[L] + d + 3) % 3; paint(); });
+    on(c.querySelector(".om"), () => { P.om[L] ^= 1; paint(); });
+    dn.appendChild(c);
+  }
+}
+
+function spots(pi) {
+  const P = S.p[pi];
+  $("d" + (pi + 1)).querySelectorAll(".spots").forEach((el, L) => {
+    const [st, fl] = SPOTS[S.set][L];
+    el.innerHTML = "";
+    const mk = (i) => { const b = document.createElement("div"); b.className = "box"; b.dataset.i = i;
+      b.title = i < 2 ? "Stairs item" : "Floor item";
+      on(b, () => { P.sp[L][i] ^= 1; paint(); }); el.appendChild(b); };
+    for (let i = 0; i < st; i++) mk(i);
+    const s = document.createElement("span"); s.className = "sl"; s.textContent = "/"; el.appendChild(s);
+    for (let i = 0; i < fl; i++) mk(2 + i);
+  });
+}
+
+function paint() {
+  [0, 1].forEach(pi => {
+    const P = S.p[pi];
+    $("name" + (pi + 1)).textContent = S.names[pi] || "PLAYER " + (pi + 1);
+    const box = $("i" + (pi + 1));
+    box.querySelector(".hearts b").textContent = P.hearts;
+    box.querySelectorAll(".it[data-k]").forEach(el => {
+      const k = +el.dataset.k, t = ITEMS[k], v = P.items[k];
+      el.classList.toggle("off", v === 0);
+      el.querySelector("img").src = IC[t[Math.max(0, v - 1)]];
+      el.querySelectorAll(".pips i").forEach((p, j) => p.classList.toggle("on", j < v));
+    });
+    const dn = $("d" + (pi + 1));
+    dn.querySelectorAll(".tri").forEach((el, L) => el.setAttribute("class", "tri s" + P.tri[L]));
+    dn.querySelectorAll(".om").forEach((el, L) => { el.classList.toggle("on", !!P.om[L]); el.classList.toggle("off", !P.om[L]); });
+    dn.querySelectorAll(".spots").forEach((el, L) => el.querySelectorAll(".box").forEach(b => b.classList.toggle("on", !!P.sp[L][+b.dataset.i])));
+    $("u" + (pi + 1)).querySelectorAll(".slot").forEach((sl, k) => {
+      const u = P.ups[k];
+      sl.classList.toggle("full", u !== null); sl.classList.toggle("pick", !!PK && PK[0] === pi && PK[1] === k);
+      sl.innerHTML = u === null ? "" : `<img src="${UPI[u]}" alt="${UPN[u]}">`;
+      sl.title = u === null ? "Upgrade " + (k + 1) + ": click to pick" : UPN[u] + " (right-click: empty)";
+    });
+    $("c" + (pi + 1)).textContent = P.tri.slice(0, 8).filter(x => x === 2).length + "/8";
+  });
+  save();
+}
+
+// the off-stream upgrade list for the open spot
+let showAll = false;
+function picker() {
+  const box = $("pk");
+  if (!PK) { box.innerHTML = `<div class="idle">Click one of a runner's three upgrade spots (between the name and the timer) to pick an upgrade here.</div>`; return; }
+  const [pi, k] = PK, P = S.p[pi];
+  const cols = [[], [], []];
+  UPN.forEach((nm, i) => {
+    if (P.ups.includes(i) && P.ups[k] !== i) return;           // (already in another of their spots)
+    const ok = offered(P, i);
+    if (!ok && !showAll) return;
+    cols[tierOf(i)].push(`<button type="button" class="ub${ok ? "" : " lock"}" data-u="${i}"><img src="${UPI[i]}" alt="">${nm} <small>${PRICE[i]}</small></button>`);
+  });
+  box.innerHTML = `<div class="pk"><div class="side"><h3>${(S.names[pi] || "PLAYER " + (pi + 1))}<br>UPGRADE ${k + 1}</h3>
+      <label><input type="checkbox" id="pkall" ${showAll ? "checked" : ""}> Show ones not offered yet</label>
+      <button type="button" id="pkclr">Empty this spot</button><button type="button" id="pkx">Close</button></div>
+    <div class="tiers">${["Tier 1 · 25-50", "Tier 2 · 75-125", "Tier 3 · 150-200"].map((t, j) => `<div><h4>${t}</h4><div class="ul">${cols[j].join("") || "<small>none yet</small>"}</div></div>`).join("")}</div></div>`;
+  box.querySelectorAll(".ub").forEach(b => b.addEventListener("click", () => { P.ups[k] = +b.dataset.u; PK = null; picker(); paint(); }));
+  $("pkall").addEventListener("change", e => { showAll = e.target.checked; picker(); });
+  $("pkclr").addEventListener("click", () => { P.ups[k] = null; PK = null; picker(); paint(); });
+  $("pkx").addEventListener("click", () => { PK = null; picker(); paint(); });
+}
+
+// another window of this page (a second tab, an OBS dock) changed the run: show it here too
+window.addEventListener("storage", e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { S = JSON.parse(e.newValue); } catch (err) { return; }
+  spots(0); spots(1); paint(); if (PK) picker();
+});
+
+// timers
+const now = () => performance.timeOrigin + performance.now();
+function fmt(ms) {
+  const t = Math.floor(ms / 100), d = t % 10, s = Math.floor(t / 10);
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
+  return `${h}:${String(m).padStart(2, "0")}:${String(ss).padStart(2, "0")}<small>.${d}</small>`;
+}
+function tick() {
+  [0, 1].forEach(pi => {
+    const P = S.p[pi], el = $("t" + (pi + 1));
+    const ms = P.acc + (P.run ? now() - P.t0 : 0);
+    el.innerHTML = fmt(ms);
+    el.classList.toggle("run", P.run);
+    el.classList.toggle("done", !P.run && ms > 0 && P.tri[8] === 2);
+  });
+  requestAnimationFrame(tick);
+}
+function toggle(pi) { const P = S.p[pi]; if (P.run) { P.acc += now() - P.t0; P.run = false; } else { P.t0 = now(); P.run = true; } save(); }
+[0, 1].forEach(pi => {
+  const el = $("t" + (pi + 1));
+  el.addEventListener("click", () => toggle(pi));
+  el.addEventListener("contextmenu", e => { e.preventDefault(); const P = S.p[pi]; P.acc = 0; P.run = false; save(); });
+});
+$("go").addEventListener("click", () => { const t = now(); S.p.forEach(P => { if (!P.run) { P.t0 = t; P.run = true; } }); save(); });
+const resetBtn = $("reset"); let armed = 0;
+resetBtn.addEventListener("click", () => {
+  if (!armed) { armed = setTimeout(() => { armed = 0; resetBtn.textContent = "Reset everything"; }, 2500); resetBtn.textContent = "Click again to reset"; return; }
+  clearTimeout(armed); armed = 0; resetBtn.textContent = "Reset everything";
+  const keep = { names: S.names, set: S.set, guide: S.guide }; S = Object.assign(fresh(), keep); PK = null; picker(); paint();
+});
+
+// settings
+["n1", "n2"].forEach((id, pi) => { $(id).value = S.names[pi]; $(id).addEventListener("input", e => { S.names[pi] = e.target.value.toUpperCase(); paint(); }); });
+$("set").value = S.set;
+$("set").addEventListener("change", e => { S.set = +e.target.value; spots(0); spots(1); paint(); });
+function mode() {
+  document.body.classList.toggle("guide", $("guide").checked);
+  document.body.classList.toggle("obs", $("obs").checked);
+  S.guide = $("guide").checked; save(); fit();
+}
+$("guide").checked = S.guide !== false;
+$("obs").checked = location.hash === "#obs";
+$("guide").addEventListener("change", mode);
+$("obs").addEventListener("change", mode);
+window.addEventListener("hashchange", () => { $("obs").checked = location.hash === "#obs"; mode(); });
+
+// scale the 1920x1080 stage to the space it has
+function fit() {
+  const f = $("fit"), w = f.clientWidth, sc = w / 1920;
+  $("board").style.transform = `scale(${sc})`;
+  f.style.height = 1500 * sc + "px";
+}
+window.addEventListener("resize", fit);
+
+document.querySelectorAll(".tf").forEach(i => i.src = IC.triforce);
+build(0); build(1); spots(0); spots(1); mode(); paint(); tick();
+picker();
+</script>
+</body>
+</html>
