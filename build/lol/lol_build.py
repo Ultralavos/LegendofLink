@@ -387,6 +387,8 @@ def main():
         lol_infoshop.late(rom)                    # (its code: bank 14)                       # (the Upgrade mix's code: in a data bank)
         lol_pictures.late(rom)                    # (its picture queue's NMI hook: bank 6)
         lol_xray.late(rom)                        # (the X-ray glasses' code: in a data bank)
+        import lol_hshrine
+        lol_hshrine.apply(rom, notes)             # (Shrine-heart: its load, persons, D7's exit; 1 in 100 Shapes seeds)
         lol_genload.finish(rom)                   # (last: the fixed bank's copy)
     import lol_mixgroups
     lol_mixgroups.apply(rom, notes)               # the page's Mix enemy groups (after everything: LoL's bytes win)

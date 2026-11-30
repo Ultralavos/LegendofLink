@@ -159,10 +159,13 @@ def map_ok(cells):
         return False
 
 
-def make_grid(sizes, rng, pools=None, tries=2000):
-    """Place the shapes (largest first) on an 8x16 grid; None if they don't fit."""
+def make_grid(sizes, rng, pools=None, tries=2000, pre=()):
+    """Place the shapes (largest first) on an 8x16 grid; None if they don't fit. pre: squares taken first (-3: a
+    fixed shape, lol_hshrine's)."""
     for _ in range(tries):
         grid = [-1] * (ROWS * COLS)
+        for c in pre:
+            grid[c] = -3
         shapes, ok = [], True
         for i, n in sorted(enumerate(sizes), key=lambda x: -x[1]):
             empty = [c for c in range(ROWS * COLS) if grid[c] == -1]
@@ -186,13 +189,17 @@ def shapes_set(seed):
         sizes, pools = plan_sizes(rng)
         out, ok, shapes = {}, True, []
         k = 0
+        import lol_hshrine                  # (owner 2026-11-29) Shrine-heart's L, on grid 4 before its shapes
+        hs = lol_hshrine.CELLS if lol_hshrine.ACTIVE else ()
+        if hs and sum(sizes[4]) + len(hs) + free_needed(sizes[4], pools[4]) > ROWS * COLS - 6:
+            continue
         for gi in (1, 2, 3, 4):
-            grid = make_grid(sizes[gi], rng, pools[gi])
+            grid = make_grid(sizes[gi], rng, pools[gi], pre=hs if gi == 4 else ())
             if grid is None:
                 ok = False
                 break
-            rows = ["".join("." if grid[r * COLS + c] < 0 else LETTERS[grid[r * COLS + c]] for c in range(COLS))
-                    for r in range(ROWS)]
+            rows = ["".join("*" if grid[r * COLS + c] == -3 else "." if grid[r * COLS + c] < 0 else
+                            LETTERS[grid[r * COLS + c]] for c in range(COLS)) for r in range(ROWS)]
             names = {}
             for i, n in enumerate(sizes[gi]):
                 k += 1

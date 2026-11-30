@@ -103,18 +103,27 @@ def fixed_quotes(rom):
     None otherwise."""
     global FIXED_QUOTES
     import lol_v10 as V10
-    import lol_island
+    import lol_island, lol_hshrine
     race = V10.ON and os.environ.get("LOL_RACE") == "1"
-    if not (race or lol_island.ACTIVE):
+    if not (race or lol_island.ACTIVE or lol_hshrine.ACTIVE):
         return None
     import re
     import lol_genload as GL, lol_fixed
     dealt = lol_fixed.deal(GL.deal_info(rom))
     caves = [i for i, d in enumerate(dealt) if d == HINT]
-    if not race:                        # (owner 2026-11-29) the East Island's hint in one cave; the rest roll as ever
+    # (owner 2026-11-29) the shrine secret's and Shrine-heart's hints: one cave each (never the same one)
+    secrets = []
+    if lol_island.ACTIVE:
+        secrets.append((lol_island.hint_cave(caves), lol_island.quote_index(), lol_island.QUOTE))
+    if lol_hshrine.ACTIVE:
+        secrets.append((lol_hshrine.hint_cave(caves, [c for c, _, _ in secrets]), lol_hshrine.quote_index(),
+                        lol_hshrine.QUOTE))
+    if not race:                        # (the rest roll as ever)
         out = [0] * len(dealt)
-        out[lol_island.hint_cave(caves)] = lol_island.quote_index() + 1
-        FIXED_QUOTES = [lol_island.QUOTE]
+        FIXED_QUOTES = []
+        for c, qi, qt in secrets:
+            out[c] = qi + 1
+            FIXED_QUOTES.append(qt)
         return out
     lines = GL.hint_lines()
     up = [i for i, t in enumerate(lines) if "the upgrade " in t]
@@ -131,12 +140,11 @@ def fixed_quotes(rom):
     for c, q in zip(caves, order):
         out[c] = q + 1
     FIXED_QUOTES = [lines[q] for q in order]
-    if lol_island.ACTIVE:               # (owner 2026-11-29) one cave tells of the East Island instead
-        c = lol_island.hint_cave(caves)
+    for c, qi, qt in secrets:           # (owner 2026-11-29) one cave each tells of them instead
         if out[c]:
             FIXED_QUOTES.remove(lines[out[c] - 1])
-        out[c] = lol_island.quote_index() + 1
-        FIXED_QUOTES.append(lol_island.QUOTE)
+        out[c] = qi + 1
+        FIXED_QUOTES.append(qt)
     return out
 
 

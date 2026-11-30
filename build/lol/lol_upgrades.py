@@ -201,7 +201,13 @@ def apply(rom: bytearray, notes: list) -> None:
     DISC_FRAME = [None]
     def b_frame(org):                                  # every frame of play: regen, the refilling bag, the snubber
         a = Asm(org)
-        a.label("frame").abs(0xAD, UPGRADES).b(0x29, 0x04).br(0xF0, "f1").abs(0x20, B0["regen"])
+        import lol_hshrine as _HS
+        if _HS.ACTIVE:                                  # (Shrine-heart: the Heart Ring regenerates too)
+            a.label("frame").abs(0xAD, UPGRADES).b(0x29, 0x04).br(0xD0, "f_rg")
+            _HS.owned(a, "f1")
+            a.label("f_rg").abs(0x20, B0["regen"])
+        else:
+            a.label("frame").abs(0xAD, UPGRADES).b(0x29, 0x04).br(0xF0, "f1").abs(0x20, B0["regen"])
         a.label("f1").abs(0xAD, RF[0]).b(0x29, RF[1]).br(0xF0, "f2").abs(0x20, B0["refill"])
         a.label("f2").abs(0xAD, SNUB[0]).b(0x29, SNUB[1]).br(0xF0, "f3").abs(0x20, B0["snub"])
         a.label("f3").abs(0xAD, ZB[0]).b(0x29, ZB[1]).br(0xF0, "f4").abs(0x20, ZL["z_frame"])
@@ -227,6 +233,12 @@ def apply(rom: bytearray, notes: list) -> None:
             a.b(0xA5, 0x10).br(0xD0, "f_ns").b(0xA5, 0xEB, 0xC9, lol_island.ROOM).br(0xD0, "f_ns")
             a.b(*V.far(3, lol_island.code(rom)["fr"]))
             a.label("f_ns")
+        if _HS.ACTIVE:                                                      # (Shrine-heart: D7's wall; in it,
+            a.b(0xA5, 0x10).br(0xD0, "f_nh").b(0xA5, 0xEB, 0xC9, _HS.D7).br(0xD0, "f_nh2")   # the ring's take)
+            a.b(*V.far(3, _HS.ow_code(rom)["fr"])).abs(0x4C, "f_nh2")
+            a.label("f_nh").b(0xC9, _HS.LEVEL).br(0xD0, "f_nh2").abs(0xAD, _HS.INSIDE).br(0xF0, "f_nh2")
+            a.b(*V.far(3, _HS.ow_code(rom)["tk"]))
+            a.label("f_nh2")
         import lol_secret                                                   # (a rare seed's secret spot)
         sec = lol_secret.frame_code(rom)
         if sec:

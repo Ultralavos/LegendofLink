@@ -132,7 +132,11 @@ def apply(rom: bytearray, notes: list) -> None:
         a.label("w_lp").abs(0xBE, T.WIX).b(0xE0, N_UP).br(0xB0, "w_nx")
         a.b(0x98, 0x48).abs(0x20, "put").b(0x68, 0xA8)
         a.label("w_nx").b(0xC8).abs(0xEE, U_SLOT).abs(0xAD, U_SLOT).b(0xC9, 0x06).br(0xD0, "w_lp")
-        a.label("done").abs(0xAD, 0x2002).b(0xA5, 0xFF).abs(0x8D, 0x2000)
+        a.label("done")
+        import lol_hshrine as _HS
+        if _HS.ACTIVE:                  # (Shrine-heart: the rings' pair, the Heart Ring's once Link has it: its
+            a.label("hs_rw").abs(0x20, 0x0000)  #  routine placed late, lol_hshrine.apply aims this)
+        a.abs(0xAD, 0x2002).b(0xA5, 0xFF).abs(0x8D, 0x2000)
         a.b(0x68, 0x85, 0x01, 0x68, 0x85, 0x00, 0x60)
         # qload: Y = the ware (0-2): its picture queued (Q_N halves), the slot's tables pointed at it; nothing written
         a.label("qload").b(0xA5, 0x00, 0x48, 0xA5, 0x01, 0x48)

@@ -44,9 +44,10 @@ GREY = 0                                # the overworld's grey background palett
 GREY_PAL = (0x00, 0x55, 0xAA, 0xFF)[GREY]
 ACTIVE = T.index("heavy bracelet") in T.POOL
 
-THORN_C, SHOP_C, SECRET_C, HINT_C, FREE_C, ISLAND_C = 1, 2, 3, 4, 5, 6
+THORN_C, SHOP_C, SECRET_C, HINT_C, FREE_C, ISLAND_C, HEART_C = 1, 2, 3, 4, 5, 6, 7
 ODDS = [(THORN_C, 30), (SHOP_C, 10), (SECRET_C, 20), (HINT_C, 3), (FREE_C, 1)]
-DEST = {THORN_C: TAKE_ANY, SHOP_C: SHOP, SECRET_C: SECRET100, HINT_C: HINT, FREE_C: TAKE_ANY, ISLAND_C: TAKE_ANY}
+DEST = {THORN_C: TAKE_ANY, SHOP_C: SHOP, SECRET_C: SECRET100, HINT_C: HINT, FREE_C: TAKE_ANY, ISLAND_C: TAKE_ANY,
+        HEART_C: 0x0E}                  # (Shrine-heart: A-F's E, lol_hshrine)
 SPECIAL_TEXT = {THORN_C: ["WITH THIS YOU DEAL", "DAMAGE BACK WHEN", "ENEMIES TOUCH YOU"],
                 "sleep": ["THIS LULLABY PUTS SOME", "ENEMIES TO SLEEP,", "AND SLOWS OTHERS"]}   # (owner 2026-11-25)
 HINTS = {"swordless": ["ENTER 5 DOORS BEFORE", "YOU TAKE A SWORD, THEN", "VISIT THE SWORD CAVE"],
@@ -84,6 +85,9 @@ CAVES += lol_secret.caves()
 import lol_island                       # (owner 2026-11-29: the East Island's take-any cave, D15's stairs)
 if lol_island.ACTIVE:
     CAVES.append((lol_island.CAVE_ROOM, ISLAND_C, 0, None, HINT_MODE))
+import lol_hshrine                      # (owner 2026-11-29: Shrine-heart's wall, D7)
+if lol_hshrine.ACTIVE:
+    CAVES.append((lol_hshrine.D7, HEART_C, 0, None, HINT_MODE))
 
 
 def describe():
@@ -91,7 +95,7 @@ def describe():
     for r, c, item, bit, mode in CAVES:
         sp = "Thorn Bracelet" if bit == THORN else "Song of Sleep" if bit else ""
         names = {THORN_C: sp, SHOP_C: "secret shop", SECRET_C: "100 rupees", HINT_C: f"hint ({mode})",
-                 FREE_C: "free ring / book / sword", ISLAND_C: "shrine secret (pick one)"}
+                 FREE_C: "free ring / book / sword", ISLAND_C: "shrine secret (pick one)", HEART_C: "Shrine-heart"}
         out.append(f"{'ABCDEFGH'[r // 16]}{r % 16 + 1} {names[c]}")
     return ", ".join(out) or "no Heavy Bracelet / Song of Discovery this seed"
 
@@ -315,23 +319,31 @@ def tileobj_reset(rom, notes):
     at = free_in(rom, 5, len(stub(0x8000).bytes()), 0x8000, 0xB000)     # (low: the $B000+ room is spoken for)
     place(rom, 5, at, stub(at).bytes())
     patch(rom, 5, 0xAA1B, bytes([0xAD, 0xAF, 0x6B]), bytes([0x20, at & 0xFF, at >> 8]))
-    import lol_island
-    if lol_island.ACTIVE:
+    import lol_island, lol_hshrine
+    if lol_island.ACTIVE or lol_hshrine.ACTIVE:
         # (owner 2026-11-29, the East Island) the layout loop's end (BCS RTS / JMP next column) -> a stub: the last
         # column done, the island's squares (bank 3) before the RTS. The caller (bank 5 $A8BE) reloads what it uses.
+        # (Shrine-heart: D7's cave mouth once found, the same way)
         import lol_v3core as V
-        isl = lol_island.code(rom)["isl"]
+        isl = lol_island.code(rom)["isl"] if lol_island.ACTIVE else None
+        hsl = lol_hshrine.ow_code(rom)["lay"] if lol_hshrine.ACTIVE else None
 
         def post(o):
             a = Asm(o)
             a.br(0xB0, "p_end").abs(0x4C, 0xAA2E)
-            a.label("p_end").b(*V.far(3, isl)).b(0x60)
+            a.label("p_end")
+            if isl is not None:
+                a.b(*V.far(3, isl))
+            if hsl is not None:
+                a.b(*V.far(3, hsl))
+            a.b(0x60)
             return a
         pa = free_in(rom, 5, len(post(0x8000).bytes()), 0xBDD8, 0xBF00)   # (above lol_snubber's $BD5E-$BDD3;
                                                                             #  the low runs are fixed places' later)
         place(rom, 5, pa, post(pa).bytes())
         patch(rom, 5, 0xAABA, bytes([0xB0, 0x34, 0x4C, 0x2E, 0xAA]), bytes([0x4C, pa & 0xFF, pa >> 8, 0xEA, 0xEA]))
-        notes.append(f"shrine secret: layout hook bank 5 ${pa:04X}, squares bank 3 ${isl:04X}")
+        if isl is not None:
+            notes.append(f"shrine secret: layout hook bank 5 ${pa:04X}, squares bank 3 ${isl:04X}")
     notes.append(f"overworld tile object: cleared before each layout (bank 5 ${at:04X})")
 
 

@@ -91,6 +91,7 @@ SLOT_INDEX = [0xFF, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0xFF, 0xFF]
 DESTS = list(range(1, 10)) + [0x0A, 0x0B, 0x0C, 0x0D]
 
 
+HS_JMP = HS_END = None                  # (lol_hshrine)
 BUILDING = False                        # (while lol_sets builds the set: LoL's own designs and classes)
 CUSTOM = None                           # a dungeon set from lol_sets ({grid: rows, names, classes}); None: grids.txt
 
@@ -939,6 +940,9 @@ def hint_quotes():
         assert len(w) <= 3, lol_island.QUOTE
         w = [" " * ((22 - len(x)) // 2) + x for x in w]
         out.append(bytes(_encode_quote("|".join(w), center=False)))
+    import lol_hshrine
+    if lol_hshrine.ACTIVE:                       # (owner 2026-11-29) Shrine-heart's: after the island's
+        out.append(lol_hshrine.encode(lol_hshrine.QUOTE))
     return out
 
 
@@ -1082,7 +1086,7 @@ def apply(rom: bytearray, notes: list) -> None:
     a.label("nf_lv")
     for z in range(0x00, 0x10):
         a.b(0xA5, z, 0x48)
-    a.abs(0x20, "find").br(0xB0, "nf_go").abs(0x4C, "nf_end")              # Y = the record, $0E slot
+    a.abs(0x20, "find").br(0xB0, "nf_go").label("nf_nr").abs(0x4C, "nf_end")   # Y = the record, $0E slot
     a.label("nf_go").abs(0xB9, REC).b(0x38, 0xE9, 0x01, 0x85, 0x0F).abs(0x8D, CUR_GEN)   # $0F = design
     # palette: from the first-quest level (bits 4-7) + 1: its info bytes $00-$23 and $7C-$FB
     a.abs(0xB9, REC + 1).b(0x4A, 0x4A, 0x4A, 0x29, 0x1E, 0x18, 0x69, 0x02, 0xAA)
@@ -1214,6 +1218,8 @@ def apply(rom: bytearray, notes: list) -> None:
     code = a.bytes()
     assert B6 + len(code) <= TRAMPD, hex(B6 + len(code))
     place(rom, 6, B6, code)
+    global HS_JMP, HS_END                       # (lol_hshrine: the no-record exit, re-aimed at its load)
+    HS_JMP, HS_END = a.labels["nf_nr"], a.labels["nf_end"]
     if "dfx" in a.labels:                       # the reward hook's far call: to the draw
         import lol_v3core as V
         o = BANK(5) + lol_choice.DECK_FAR - 0x8000
