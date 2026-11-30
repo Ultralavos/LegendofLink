@@ -83,7 +83,7 @@ import lol_secret                       # (owner 2026-11-25: a rare seed's secre
 CAVES += lol_secret.caves()
 import lol_island                       # (owner 2026-11-29: the East Island's take-any cave, D15's stairs)
 if lol_island.ACTIVE:
-    CAVES.append((lol_island.D15, ISLAND_C, 0, None, HINT_MODE))
+    CAVES.append((lol_island.CAVE_ROOM, ISLAND_C, 0, None, HINT_MODE))
 
 
 def describe():
@@ -91,7 +91,7 @@ def describe():
     for r, c, item, bit, mode in CAVES:
         sp = "Thorn Bracelet" if bit == THORN else "Song of Sleep" if bit else ""
         names = {THORN_C: sp, SHOP_C: "secret shop", SECRET_C: "100 rupees", HINT_C: f"hint ({mode})",
-                 FREE_C: "free ring / book / sword", ISLAND_C: "East Island (pick one)"}
+                 FREE_C: "free ring / book / sword", ISLAND_C: "shrine secret (pick one)"}
         out.append(f"{'ABCDEFGH'[r // 16]}{r % 16 + 1} {names[c]}")
     return ", ".join(out) or "no Heavy Bracelet / Song of Discovery this seed"
 
@@ -320,7 +320,7 @@ def tileobj_reset(rom, notes):
         # (owner 2026-11-29, the East Island) the layout loop's end (BCS RTS / JMP next column) -> a stub: the last
         # column done, the island's squares (bank 3) before the RTS. The caller (bank 5 $A8BE) reloads what it uses.
         import lol_v3core as V
-        isl = lol_island.code(rom)
+        isl = lol_island.code(rom)["isl"]
 
         def post(o):
             a = Asm(o)
@@ -331,7 +331,7 @@ def tileobj_reset(rom, notes):
                                                                             #  the low runs are fixed places' later)
         place(rom, 5, pa, post(pa).bytes())
         patch(rom, 5, 0xAABA, bytes([0xB0, 0x34, 0x4C, 0x2E, 0xAA]), bytes([0x4C, pa & 0xFF, pa >> 8, 0xEA, 0xEA]))
-        notes.append(f"East Island: layout hook bank 5 ${pa:04X}, squares bank 3 ${isl:04X}")
+        notes.append(f"shrine secret: layout hook bank 5 ${pa:04X}, squares bank 3 ${isl:04X}")
     notes.append(f"overworld tile object: cleared before each layout (bank 5 ${at:04X})")
 
 

@@ -222,6 +222,11 @@ def apply(rom: bytearray, notes: list) -> None:
             a.abs(0xAD, _UT.SLEEP[0]).b(0x29, _UT.SLEEP[1]).br(0xF0, "f_nd")
             a.label("f_dc").b(*V.far(3, DISC_FRAME[0]))
             a.label("f_nd")
+        import lol_island                                                   # (the shrine secret: its screen only)
+        if lol_island.ROOM is not None:
+            a.b(0xA5, 0x10).br(0xD0, "f_ns").b(0xA5, 0xEB, 0xC9, lol_island.ROOM).br(0xD0, "f_ns")
+            a.b(*V.far(3, lol_island.code(rom)["fr"]))
+            a.label("f_ns")
         import lol_secret                                                   # (a rare seed's secret spot)
         sec = lol_secret.frame_code(rom)
         if sec:
