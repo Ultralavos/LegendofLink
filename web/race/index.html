@@ -39,6 +39,14 @@ body { margin: 0; font-family: var(--ui); padding-left: max(16px, env(safe-area-
 .help { font-size: 13px; color: var(--dim); margin: 0 0 14px; max-width: 75ch; line-height: 1.5; }
 .help b { color: var(--ink); font-weight: 600; }
 body.obs { padding: 0; overflow: hidden; }
+/* see-through game windows: the page clear, the stage painted around two holes (OBS shows what's under the source) */
+html.clear, html.clear body { background: transparent; }
+html.clear .stage { background: transparent; }
+.bgfill { position: absolute; inset: 0; background: var(--ground); display: none;
+  clip-path: path(evenodd, "M0 0H1920V1080H0Z M0 76H768V652H0Z M1152 76H1920V652H1152Z"); }
+html.clear .bgfill { display: block; }
+html.clear .game { background: none; }
+html.clear .game span { display: none; }
 body.obs .help { display: none; }
 
 /* the stage */
@@ -126,11 +134,12 @@ body.obs .slot:not(.full):not(.pick) { border-color: transparent; }
 </head>
 <body>
 
-<p class="help"><b>Legend of Link race layout (test).</b> In OBS: a Browser source with this page's address plus <b>#obs</b>, 1920 × 1500, the bottom 420 cropped off; the runners' games above it at 768 × 576, at the left and right edges, 76 from the top. Track in the source's Interact window. Names, dungeon set and the timers' start are in the panel under the overlay.<br><b>Click</b> to mark or step an item up a tier, <b>right-click</b> (or Shift+click) to step it back down. Triangles: one click blue (found the level), two clicks gold (got its triforce). Old man: lit when found. Boxes: stairs items on the left of the slash, floor items on the right, counted for the dungeon set. Timer: click to start or stop, right-click to reset that one. <b>Upgrades:</b> click a dashed spot between a name and its timer; the list opens in the panel under the overlay, which OBS crops off the stream. Right-click a spot to empty it.</p>
+<p class="help"><b>Legend of Link race layout (test).</b> In OBS: a Browser source with this page's address plus <b>#obs</b>, 1920 × 1500, the bottom 420 cropped off; the runners' games above it (or below it, with See-through game windows on) at 768 × 576, at the left and right edges, 76 from the top. Track in the source's Interact window. Names, dungeon set and the timers' start are in the panel under the overlay.<br><b>Click</b> to mark or step an item up a tier, <b>right-click</b> (or Shift+click) to step it back down. Triangles: one click blue (found the level), two clicks gold (got its triforce). Old man: lit when found. Boxes: stairs items on the left of the slash, floor items on the right, counted for the dungeon set. Timer: click to start or stop, right-click to reset that one. <b>Upgrades:</b> click a dashed spot between a name and its timer; the list opens in the panel under the overlay, which OBS crops off the stream. Right-click a spot to empty it.</p>
 
 <div class="fit" id="fit">
 <div class="board" id="board">
 <div class="stage" id="stage">
+  <div class="bgfill"></div>
   <div class="head p1"><div class="name" id="name1"></div><div class="slots" id="u1"></div><div class="timer" id="t1" title="Click: start / stop. Right-click: reset"></div></div>
   <div class="head p2"><div class="timer" id="t2" title="Click: start / stop. Right-click: reset"></div><div class="slots" id="u2"></div><div class="name" id="name2"></div></div>
   <div class="game p1"><span>PLAYER 1 GAME · 4:3</span></div>
@@ -163,6 +172,7 @@ body.obs .slot:not(.full):not(.pick) { border-color: transparent; }
   <button id="reset" type="button">Reset everything</button>
   <label class="chk"><input id="guide" type="checkbox" checked> Show game areas</label>
   <label class="chk"><input id="obs" type="checkbox"> OBS view</label>
+  <label class="chk"><input id="clear" type="checkbox"> See-through game windows</label>
 </div>
   <div id="pk"></div>
 </div>
@@ -373,7 +383,7 @@ const resetBtn = $("reset"); let armed = 0;
 resetBtn.addEventListener("click", () => {
   if (!armed) { armed = setTimeout(() => { armed = 0; resetBtn.textContent = "Reset everything"; }, 2500); resetBtn.textContent = "Click again to reset"; return; }
   clearTimeout(armed); armed = 0; resetBtn.textContent = "Reset everything";
-  const keep = { names: S.names, set: S.set, guide: S.guide }; S = Object.assign(fresh(), keep); PK = null; picker(); paint();
+  const keep = { names: S.names, set: S.set, guide: S.guide, clear: S.clear }; S = Object.assign(fresh(), keep); PK = null; picker(); paint();
 });
 
 // settings
@@ -383,11 +393,14 @@ $("set").addEventListener("change", e => { S.set = +e.target.value; spots(0); sp
 function mode() {
   document.body.classList.toggle("guide", $("guide").checked);
   document.body.classList.toggle("obs", $("obs").checked);
-  S.guide = $("guide").checked; save(); fit();
+  document.documentElement.classList.toggle("clear", $("clear").checked);
+  S.guide = $("guide").checked; S.clear = $("clear").checked; save(); fit();
 }
 $("guide").checked = S.guide !== false;
 $("obs").checked = location.hash === "#obs";
 $("guide").addEventListener("change", mode);
+$("clear").checked = !!S.clear;
+$("clear").addEventListener("change", mode);
 $("obs").addEventListener("change", mode);
 window.addEventListener("hashchange", () => { $("obs").checked = location.hash === "#obs"; mode(); });
 
