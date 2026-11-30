@@ -455,5 +455,6 @@ document.querySelector('.book').style.zoom=s;}f();addEventListener('resize',f);}
 doc = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Legend of Link Instruction Booklet</title><style>{css}</style></head>
 <body><div class="book">{"".join(pages)}</div>{fit}</body></html>'''
+doc = re.sub(r'src="(img/[^"?]+)"', lambda m: f'src="{m.group(1)}?v={VERSION}"', doc)   # (a new picture, not the cached one)
 open(os.path.join(OUT, "index.html"), "w").write(doc)
 print(len(pages), "pages")
