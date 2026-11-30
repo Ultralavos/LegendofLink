@@ -40,6 +40,8 @@ figure.shot.wide { width: 3.6in; }
 figure.shot.small { width: 2.35in; }
 .two { display: flex; gap: 10pt; }
 .two figure.shot { flex: 1; margin: 4pt 0 6pt; }
+.three { display: flex; gap: 8pt; }
+.three figure.shot { flex: 1; min-width: 0; margin: 4pt 0 6pt; }
 ul.new li { margin-bottom: 3pt; }
 /* toc */
 .toc { margin-top: 8pt; font-size: 10.2pt; }

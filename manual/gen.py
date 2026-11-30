@@ -414,9 +414,8 @@ P(f'''<section class="page"><h1 class="band">SECRET MODES</h1>
 # ---------------- end
 P(f'''<section class="page"><h1 class="band">THE END OF YOUR QUEST</h1>
 <p>After the credits, press <b>START</b> to see your final report. START flips through its three pages and SELECT goes on.</p>
-<div class="two">{shot("img/st_p1.png", "Page 1: what you found in each level and shrine.")}{shot("img/st_f2.png", "Page 2: the triforce caves, shops and other caves, the Armos and the coast.")}</div>
+<div class="three">{shot("img/st_p1.png", "Page 1: levels and shrines.")}{shot("img/st_f2.png", "Page 2: caves, shops, Armos, coast.")}{shot("img/st_p2.png", "Page 3: time, cards, upgrades, inventory.")}</div>
 <p>Page 1 lists Levels 1-9 and Shrines A-D, each with everything you found there: old men's gifts, shrine prizes, cellar and floor items, potions and cards. Page 2 does the same for the two triforce caves, the Armos and the coast item; <b>Shops and other caves</b> shows the rest of what you carry. UG marks an upgrade. Triforces, maps, compasses, keys, bombs, rupees and hearts are left out.</p>
-<div class="two">{shot("img/st_p2.png", "Page 3: time, cards, upgrades and inventory.")}<div></div></div>
 <p>Page 3 shows your time from the start of the file, your old men cards, the upgrades you bought and everything you carried.</p>
 <div class="hint"><b>RACE</b> Same seed, same game: compare times with friends whose four-picture code matches yours.</div>
 </section>''')
