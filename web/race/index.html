@@ -89,22 +89,22 @@ body.obs .slot:not(.full):not(.pick) { border-color: transparent; }
 .pips i.on { background: var(--ink); }
 .hearts b { position: absolute; font: 13px var(--pixel); color: var(--ink); text-shadow: 0 0 3px #000, 0 0 3px #000; bottom: 4px; right: 2px; }
 
-/* under the items: the two triforce caves (pieces asked, taken), the coast and Armos items, old men cards */
-.extras { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; }
-.ex { display: grid; gap: 12px; justify-items: center; align-content: start; }
-.row { display: flex; align-items: center; gap: 10px; height: 44px; }
-.tc { position: relative; width: 44px; height: 44px; cursor: pointer; display: grid; place-items: center; }
-.tc img { width: 40px; height: 40px; image-rendering: pixelated; }
-.tc b { position: absolute; font: 16px var(--pixel); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; top: 18px; }
+/* under the items, lined up with the rows under the games: triforce caves with the triangles, old men cards with
+   the old men, the coast and Armos boxes with the item spots' boxes */
+.extras { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; }
+.ex { display: grid; grid-template-rows: 66px 44px 22px; gap: 12px; justify-items: center; align-items: center; }
+.row { display: flex; align-items: center; gap: 18px; }
+.pair { display: flex; align-items: center; gap: 6px; }
+.tc { position: relative; width: 56px; height: 56px; cursor: pointer; display: grid; place-items: center; }
+.tc img { width: 52px; height: 52px; image-rendering: pixelated; }
+.tc b { position: absolute; font: 18px var(--pixel); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; top: 24px; }
 .tc.unk img { filter: grayscale(1) brightness(.55); opacity: .5; }
-.lbl { font: 12px var(--pixel); color: var(--dim); width: 76px; text-align: right; }
-.bigbox { width: 24px; height: 24px; border: 3px solid var(--dim); border-radius: 4px; box-sizing: border-box; cursor: pointer; }
-.bigbox.on { background: var(--gold); border-color: var(--gold); }
-.cards { display: flex; gap: 6px; }
-.card { position: relative; width: 44px; height: 52px; display: grid; place-items: start center; cursor: pointer; }
-.card img { width: 40px; height: 40px; image-rendering: pixelated; }
-.card.zero img { filter: grayscale(1) brightness(.55); opacity: .4; }
-.card b { position: absolute; bottom: 0; right: 2px; font: 13px var(--pixel); color: var(--ink); text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.lbl { font: 11px var(--pixel); color: var(--dim); }
+.cards { display: flex; gap: 10px; }
+.card { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.card img { width: 44px; height: 44px; image-rendering: pixelated; }
+.card.zero img { filter: grayscale(1) brightness(.5); opacity: .35; }
+.card b { position: absolute; bottom: -2px; right: -4px; font: 13px var(--pixel); color: var(--ink); text-shadow: 0 0 3px #000, 0 0 3px #000; }
 
 /* under each game: levels 1-9 */
 .dun { position: absolute; top: 676px; width: 768px; display: grid; grid-template-columns: repeat(9, 1fr); padding: 0 6px; box-sizing: border-box; }
@@ -286,20 +286,16 @@ function build(pi) {
   }
   const x = $("x" + (pi + 1));
   x.innerHTML = "";
-  const tick1 = (key, title) => { const b = document.createElement("div"); b.className = "bigbox"; b.dataset.b = key; b.title = title;
+  const tick1 = (key, title) => { const b = document.createElement("div"); b.className = "box tick"; b.dataset.b = key; b.title = title;
     on(b, () => { const [k, j] = key.split(":"); if (k === "tc") P.tc[+j][1] ^= 1; else P[k] ^= 1; paint(); }); return b; };
+  const r1 = document.createElement("div"); r1.className = "row";
   [0, 1].forEach(j => {       // a triforce cave: click the triforce for the pieces it asks (? then 3-8), the box once taken
-    const r = document.createElement("div"); r.className = "row";
+    const pr = document.createElement("div"); pr.className = "pair";
     const t = document.createElement("div"); t.className = "tc"; t.title = "Triforce cave " + (j + 1) + ": pieces it asks for";
     t.innerHTML = `<img src="${IC.triforce}" alt=""><b></b>`;
     on(t, d => { const v = P.tc[j][0], seq = [0, 3, 4, 5, 6, 7, 8], i = seq.indexOf(v); P.tc[j][0] = seq[(i + d + seq.length) % seq.length]; paint(); });
-    r.append(t, tick1("tc:" + j, "Triforce cave " + (j + 1) + ": taken"));
-    x.appendChild(r);
-  });
-  [["coast", "COAST"], ["armos", "ARMOS"]].forEach(([k, nm]) => {
-    const r = document.createElement("div"); r.className = "row";
-    r.innerHTML = `<span class="lbl">${nm}</span>`; r.appendChild(tick1(k, nm === "COAST" ? "Coast item: taken" : "Armos item: taken"));
-    x.appendChild(r);
+    pr.append(t, tick1("tc:" + j, "Triforce cave " + (j + 1) + ": taken"));
+    r1.appendChild(pr);
   });
   const cs = document.createElement("div"); cs.className = "cards";
   ["cardD", "cardS", "cardX"].forEach((c, j) => {
@@ -309,7 +305,13 @@ function build(pi) {
     on(el, d => { P.cards[j] = Math.max(0, Math.min(3, P.cards[j] + d)); paint(); });
     cs.appendChild(el);
   });
-  x.appendChild(cs);
+  const r3 = document.createElement("div"); r3.className = "row";
+  [["coast", "COAST"], ["armos", "ARMOS"]].forEach(([k, nm]) => {
+    const pr = document.createElement("div"); pr.className = "pair";
+    pr.innerHTML = `<span class="lbl">${nm}</span>`; pr.appendChild(tick1(k, nm === "COAST" ? "Coast item: taken" : "Armos item: taken"));
+    r3.appendChild(pr);
+  });
+  x.append(r1, cs, r3);
   const dn = $("d" + (pi + 1));
   dn.innerHTML = "";
   for (let L = 0; L < 9; L++) {
@@ -360,7 +362,7 @@ function paint() {
     });
     const x = $("x" + (pi + 1));
     x.querySelectorAll(".tc").forEach((el, j) => { const n = P.tc[j][0]; el.classList.toggle("unk", !n); el.querySelector("b").textContent = n || "?"; });
-    x.querySelectorAll(".bigbox").forEach(el => { const [k, j] = el.dataset.b.split(":"); el.classList.toggle("on", k === "tc" ? !!P.tc[+j][1] : !!P[k]); });
+    x.querySelectorAll(".tick").forEach(el => { const [k, j] = el.dataset.b.split(":"); el.classList.toggle("on", k === "tc" ? !!P.tc[+j][1] : !!P[k]); });
     x.querySelectorAll(".card").forEach((el, j) => { el.classList.toggle("zero", !P.cards[j]); el.querySelector("b").textContent = P.cards[j]; });
   });
   save();
