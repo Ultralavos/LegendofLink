@@ -6,7 +6,7 @@ on the tracker.
   the shrine destination $0E (A-F's E: the second quest's level 4, lol_af): an L on grid 4, column 1 and row A
              (A1-H1, A1-A8: 15 rooms), laid on the grid before its other shapes (lol_sets). Its label SHRINE-heart (the
              status bar's heart tile for the letter). In at H1 (the entrance; south leaves); every room but H1 and A8
-             holds a mugger: GOTTA HAVE HEART, the heart container his only offer (at 3 containers he takes the
+             holds a mugger: GOTTA HAVE HEART, the heart container his only offer (no price shown) (at 3 containers he takes the
              health and leaves the containers, as the game's mugger does); the way on is a shutter until paid, the way
              back open. A8: an old man, CJ WOULD BE IMPRESSED!, and the Heart Ring.
   the ring   the red ring item ($13) with the rings' sprite pair ($46) showing the Heart Ring (the owner's mock: the
@@ -20,7 +20,7 @@ on the tracker.
 How: the shrine has no record (lol_genload's find fails for slot $0E): the level load hook's no-record exit runs LOAD
 (a data bank, far-called): its 15 rooms (A-F bytes), the level info's first $7C bytes (palette, counts, start room,
 flags $06FF, the heart, no cellars, the map). The mugger ($51, bank 1): his words (the hint buffer, quote selector 6),
-one ware and its price ("-1"), while in the shrine (A-F inside, level 4). The old man: InitUnderworldPerson's level 4
+one ware and no price shown, while in the shrine (A-F inside, level 4). The old man: InitUnderworldPerson's level 4
 entry, chained (a take-any, one ware; his words set after InitCave's). The wall: lol_heavy's caves (the destination
 as Link goes in), the layout hook (the cave mouth and the way in, also as Link leaves the shrine) and the frame hook.
 LOL_HSHRINE=1 / 0 forces it (tests)."""
@@ -423,13 +423,9 @@ def persons(rom, notes):
 
     def bC(o):
         a = Asm(o)
-        # the price (bank 1 $8BEA: LDA #$76 / JMP $87F2): "-1" under the heart container only
-        a.label("mc").abs(0x20, hin).br(0xD0, "mc_v")
-        a.abs(0xAC, 0x0301).b(0xA2, 0x00)
-        a.label("mc_l").abs(0xBD, "cost").abs(0x99, 0x0302).b(0xC8, 0xE8, 0xE0, 0x06).br(0xD0, "mc_l")
-        a.b(0x88).abs(0x8C, 0x0301).b(0xA9, 0x00).abs(0x4C, 0x87F2)
+        # the price (bank 1 $8BEA: LDA #$76 / JMP $87F2): none (owner 2026-11-29: as if he gives a heart)
+        a.label("mc").abs(0x20, hin).br(0xD0, "mc_v").b(0xA9, 0x00).abs(0x4C, 0x87F2)
         a.label("mc_v").b(0xA9, 0x76).abs(0x4C, 0x87F2)
-        a.label("cost").b(0x22, 0xCB, 0x02, 0x62, 0x01, 0xFF)
         return a
     LC = put1(bC)
 
