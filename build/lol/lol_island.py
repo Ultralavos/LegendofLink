@@ -124,7 +124,7 @@ elif KIND == "c11":
     SQUARES = [(C11, 9, 2, BUSH, ALWAYS), (C11, 11, 2, BUSH, ALWAYS), (C11, 10, 1, CAVE, FOUND)]
     WAS = {(C11, 9, 2): DESERT, (C11, 11, 2): DESERT, (C11, 10, 1): WALL}
     STAIRS = MARK_AT = (10, 1)
-    EXIT = (10, 2)
+    EXIT = (10, 1)                      # (a cave mouth: Link walks out of it as from any cave, ending in the mouth)
 elif KIND == "f14":
     ROOM = CAVE_ROOM = F14
     SQUARES = [(F14, 7, 5, BUSH, UNFOUND), (F14, 7, 5, STAIR, FOUND)]
