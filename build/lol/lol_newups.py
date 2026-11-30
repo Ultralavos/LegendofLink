@@ -328,7 +328,13 @@ def apply(rom: bytearray, notes: list) -> None:
         # by a pols voice's init: lol_enemies2's clr)
         # (owner 2026-11-25) the Song of Sleep (lol_discovery's SACT bit 7): a pols voice dies at once (a sword hit
         # of $FF, its mask cleared), and its update is left
-        r.label("prec").abs(0xAD, 0x652E).br(0x10, "pr_k").b(0xA9, 0x00).abs(0x9D, 0x04B2).b(0xA9, 0xFF, 0x85, 0x07)
+        import lol_fixed as _fx, lol_uptable as _UT
+        r.label("prec")
+        if _fx.FIXED:                   # (seeded, 2026-11-29) only with the Song of Sleep: SACT is save RAM the game
+            r.abs(0xAD, _UT.SLEEP[0]).b(0x29, _UT.SLEEP[1]).br(0xF0, "pr_k")   # never clears without it (a fresh
+                                                                                # or old .sav's bit 7: every pols
+                                                                                # voice died as Link came in)
+        r.abs(0xAD, 0x652E).br(0x10, "pr_k").b(0xA9, 0x00).abs(0x9D, 0x04B2).b(0xA9, 0xFF, 0x85, 0x07)
         r.b(0xA9, 0x01, 0x85, 0x09, 0xA0, 0x0D).abs(0x20, 0x7C16).b(0x68, 0x68, 0x60)
         r.label("pr_k").abs(0xAD, FREEZE).br(0xF0, "pr_0").b(0xA9, 0x10, 0x95, 0x3D)   # (only set for blue ones)
         r.label("pr_0").abs(0xAD, 0x051B).br(0xF0, "pr_c").b(0xA5, 0x3C).br(0xD0, "pr_c")
