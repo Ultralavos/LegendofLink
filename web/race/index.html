@@ -76,7 +76,15 @@ body.obs .slot:not(.full):not(.pick) { border-color: transparent; }
 
 /* centre: items, player 1's column then player 2's */
 .mid { position: absolute; left: 768px; top: 0; width: 384px; height: 1080px; }
-.logo { height: 76px; display: grid; place-items: center; font: 13px var(--pixel); color: var(--dim); letter-spacing: .12em; text-align: center; line-height: 1.6; }
+/* the title: LEGEND OF over a big banded-gold LINK, a red RACE tag beside it */
+.logo { height: 76px; display: grid; place-content: center; justify-items: center; gap: 6px; }
+.logo .top { display: flex; align-items: center; gap: 10px; font: 10px var(--pixel); color: #f3dfa2; letter-spacing: .3em; padding-left: .3em; }
+.logo .top i { width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); }
+.logo .main { display: flex; align-items: center; gap: 10px; }
+.logo .link { font: 32px/1 var(--pixel); letter-spacing: .06em;
+  background: linear-gradient(#fffbe0 0 30%, #fcd04c 30% 62%, #e8891c 62%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(2px 0 0 #3a1600) drop-shadow(-2px 0 0 #3a1600) drop-shadow(0 2px 0 #3a1600) drop-shadow(0 -2px 0 #3a1600) drop-shadow(3px 3px 0 #000); }
+.logo .race { font: 9px var(--pixel); color: #fff; background: var(--red); padding: 5px 5px 4px; letter-spacing: .15em; box-shadow: 2px 2px 0 #000; transform: rotate(-6deg); }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; height: 576px; }
 .items { display: grid; grid-template-columns: repeat(3, 56px); grid-auto-rows: 64px; gap: 6px 4px; justify-content: center; align-content: center; }
 .cols .items:first-child { border-right: 2px solid var(--line); }
@@ -159,7 +167,7 @@ body.obs .slot:not(.full):not(.pick) { border-color: transparent; }
   <div class="game p1"><span>PLAYER 1 GAME · 4:3</span></div>
   <div class="game p2"><span>PLAYER 2 GAME · 4:3</span></div>
   <div class="mid">
-    <div class="logo">LEGEND OF LINK<br>RACE</div>
+    <div class="logo"><div class="top"><i></i>LEGEND OF<i></i></div><div class="main"><span class="link">LINK</span><span class="race">RACE</span></div></div>
     <div class="cols"><div class="items" id="i1"></div><div class="items" id="i2"></div></div>
     <div class="extras">
       <div class="ex" id="x1"></div>
