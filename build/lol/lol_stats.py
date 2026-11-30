@@ -111,6 +111,9 @@ def build_show(org, rom, names, items, L):
     import lol_uptable as T
     from lol_odds import STORE
     N = T.N_UP
+    import lol_endfinds as EF
+    import lol_v3core as V
+    FIX = EF._on()                      # (seeded, owner 2026-11-29: the finds' pages, lol_endfinds)
     a = Asm(org)
     # --- entry
     a.label("show").b(0x08, 0x8A, 0x48, 0x98, 0x48)
@@ -122,9 +125,15 @@ def build_show(org, rom, names, items, L):
     a.b(0xA9, 0x10 + (T_COLON >> 4), 0xA2, (T_COLON << 4) & 0xFF).abs(0x20, "addr")
     a.b(0xA2, 0x00).label("ct_w").abs(0xBD, "ctiles").abs(0x8D, 0x2007).b(0xE8, 0xE0, len(custom_tiles()))
     a.br(0xD0, "ct_w")
+    if FIX:                             # the finds' rows, once (lol_endfinds' COLLECT, far: aimed late)
+        a.label("c_far").b(*V.far(0, 0))
     a.b(0xA9, 0x00).abs(0x8D, PAGE).b(0xA9, 0xFF).abs(0x8D, PAD)
     a.label("redraw").abs(0x20, "off").abs(0x20, "cls")
-    a.abs(0xAD, PAGE).br(0xD0, "rd2").abs(0x20, "page1").abs(0x4C, "rd_on")
+    if FIX:
+        a.abs(0xAD, PAGE).br(0xD0, "rd1").abs(0x20, "fpage1").abs(0x4C, "rd_on")
+        a.label("rd1").b(0xC9, 0x01).br(0xD0, "rd2").abs(0x20, "fpage2").abs(0x4C, "rd_on")
+    else:
+        a.abs(0xAD, PAGE).br(0xD0, "rd2").abs(0x20, "page1").abs(0x4C, "rd_on")
     a.label("rd2").abs(0x20, "page2")
     a.label("rd_on").abs(0x20, "attrs")
     a.abs(0x20, "vwait").b(0xA9, 0x00).abs(0x8D, 0x2005).abs(0x8D, 0x2005)
@@ -137,7 +146,11 @@ def build_show(org, rom, names, items, L):
     a.abs(0xAD, TMP).abs(0x8D, PAD)
     a.abs(0xAD, TMP2).b(0x29, 0x20).br(0xD0, "end")
     a.abs(0xAD, TMP2).b(0x29, 0x10).br(0xF0, "wait")
-    a.abs(0xAD, PAGE).b(0x49, 0x01).abs(0x8D, PAGE).abs(0x4C, "redraw")
+    if FIX:                             # (three pages)
+        a.abs(0xEE, PAGE).abs(0xAD, PAGE).b(0xC9, 0x03).br(0x90, "pg_ok").b(0xA9, 0x00).abs(0x8D, PAGE)
+        a.label("pg_ok").abs(0x4C, "redraw")
+    else:
+        a.abs(0xAD, PAGE).b(0x49, 0x01).abs(0x8D, PAGE).abs(0x4C, "redraw")
     a.label("end").abs(0x20, "off")
     a.b(0x68, 0xA8, 0x68, 0xAA, 0x28, 0x60)
     # off: the picture and NMI off (vblank first: no half-drawn frame)
@@ -155,7 +168,10 @@ def build_show(org, rom, names, items, L):
     a.b(0xA9, 0x24, 0xA0, 0x04, 0xA2, 0xC0)
     a.label("cl_l").abs(0x8D, 0x2007).b(0xCA).br(0xD0, "cl_l").b(0x88).br(0xD0, "cl_l")
     a.b(0xA9, 0x00, 0xA2, 0x3F).label("cl_a").abs(0x9D, ATTR).b(0xCA).br(0x10, "cl_a")
-    a.b(0xA9, T_FIRST).abs(0x8D, NEXT_T).b(0x60)
+    a.b(0xA9, T_FIRST).abs(0x8D, NEXT_T)
+    if FIX:                             # (the page's picture cache: an item's tiles once a page)
+        a.b(0xA9, 0x00, 0xA2, len(items) - 1).label("cl_c").abs(0x9D, CACHE).b(0xCA).br(0x10, "cl_c")
+    a.b(0x60)
     a.label("attrs").b(0xA9, 0x23, 0xA2, 0xC0).abs(0x20, "addr")
     a.b(0xA2, 0x00).label("at_l").abs(0xBD, ATTR).abs(0x8D, 0x2007).b(0xE8, 0xE0, 0x40).br(0xD0, "at_l").b(0x60)
     # text: PR / PC, ($00) the string ($FF ends)
@@ -199,10 +215,17 @@ def build_show(org, rom, names, items, L):
     a.label("p_w").abs(0xAD, NEXT_T).b(0x4A, 0x4A, 0x4A, 0x4A, 0x09, 0x10).b(0x48)
     a.abs(0xAD, NEXT_T).b(0x0A, 0x0A, 0x0A, 0x0A, 0xAA, 0x68).abs(0x20, "addr")
     a.b(0xA2, 0x00).label("p_wl").abs(0xBD, BUF0).abs(0x8D, 0x2007).b(0xE8, 0xE0, 0x40).br(0xD0, "p_wl")
-    a.abs(0x20, "ntaddr").abs(0xAD, NEXT_T).abs(0x8D, 0x2007).b(0x18, 0x69, 0x02).abs(0x8D, 0x2007)
-    a.abs(0xEE, PR).abs(0x20, "ntaddr").abs(0xAD, NEXT_T).b(0x18, 0x69, 0x01).abs(0x8D, 0x2007)
+    TB = TBASE if FIX else NEXT_T
+    if FIX:
+        a.abs(0xAD, NEXT_T).abs(0x8D, TBASE)
+    a.label("p_nt")                     # (the nametable and the attribute: tiles TB..; a cached picture's from here)
+    a.abs(0x20, "ntaddr").abs(0xAD, TB).abs(0x8D, 0x2007).b(0x18, 0x69, 0x02).abs(0x8D, 0x2007)
+    a.abs(0xEE, PR).abs(0x20, "ntaddr").abs(0xAD, TB).b(0x18, 0x69, 0x01).abs(0x8D, 0x2007)
     a.b(0x18, 0x69, 0x02).abs(0x8D, 0x2007).abs(0xCE, PR)
+    if FIX:
+        a.abs(0xAD, TBASE).abs(0xCD, NEXT_T).br(0xD0, "p_at")      # (a cached one: no new tiles)
     a.abs(0xAD, NEXT_T).b(0x18, 0x69, 0x04).abs(0x8D, NEXT_T)
+    a.label("p_at")
     # the attribute: byte (PR / 4) * 8 + PC / 4, bits 2 * ((PR & 2) + (PC & 2) / 2)
     a.abs(0xAD, PR).b(0x29, 0xFC, 0x0A).abs(0x8D, TMP).abs(0xAD, PC).b(0x4A, 0x4A, 0x18).abs(0x6D, TMP)
     a.abs(0x8D, IDX)
@@ -217,6 +240,10 @@ def build_show(org, rom, names, items, L):
     a.b(0xE0, 0x10).br(0xD0, "ip_nr").abs(0xAD, rod[0]).b(0x29, rod[1]).br(0xF0, "ip_nr")   # the divining rod's stick
     a.b(0xA9, 3).abs(0x8D, PPAL)
     a.label("ip_nr")
+    if FIX:                             # (cached on this page: its tiles again; else noted for the next time)
+        a.abs(0xBD, CACHE).br(0xF0, "ip_new").abs(0x8D, TBASE).abs(0x4C, "p_nt")
+        a.label("ip_new").abs(0xAD, NEXT_T).b(0xC9, T_LAST - 3).br(0xB0, "ip_nc").abs(0x9D, CACHE)
+        a.label("ip_nc")
     a.b(0xA9, 0x00).abs(0x8D, HLH).abs(0x8D, HRH)
     a.abs(0xBD, "itile").abs(0x8D, HLL).abs(0xAD, PMODE).b(0xC9, PAIR).br(0xD0, "ip_go")
     a.abs(0xBC, "itile").abs(0xB9, B.WLW).abs(0x8D, HLL).abs(0xB9, B.WRW).abs(0x8D, HRL)
@@ -244,21 +271,55 @@ def build_show(org, rom, names, items, L):
     # at: A = PR, X = PC
     a.label("at").abs(0x8D, PR).abs(0x8E, PC).b(0x60)
 
-    # --- page 1: Levels 1-9, shrines A-D: the label, the nickname, the item
-    a.label("page1").b(0xA9, 0x00).abs(0x8D, CNT)
-    a.label("p1_l").abs(0xAD, CNT).b(0x0A, 0x18, 0x69, 0x02).b(0xA2, 0x02).abs(0x20, "at")
-    a.abs(0xAD, CNT).b(0x18, 0x69, S_LABEL).abs(0x20, "stext")
-    a.abs(0xEE, PR).b(0xA9, 0x04).abs(0x8D, PC)
-    a.abs(0xAE, CNT).abs(0xBD, "recofs").b(0xAA).abs(0xBD, GL.REC).br(0xF0, "p1_nn")
-    a.b(0xAA, 0xCA).abs(0xBD, "nlo").b(0x85, 0x00).abs(0xBD, "nhi").b(0x85, 0x01).abs(0x20, "text").abs(0x4C, "p1_it")
-    a.label("p1_nn").b(0xA9, S_UNSEEN).abs(0x20, "stext")
-    a.label("p1_it").abs(0xCE, PR).b(0xA9, 28).abs(0x8D, PC)
-    a.abs(0xAE, CNT).abs(0xBC, "stoidx").abs(0xB9, STORE).br(0x10, "p1_nx").b(0x29, 0x7F)
-    a.b(0xC9, len(items)).br(0xB0, "p1_ug").abs(0x20, "ipic").abs(0x4C, "p1_nx")
-    # (owner 2026-11-27) an upgrade (the Upgrade mix's old man or shrine: its ware slot's code, past the items): UG
-    a.label("p1_ug").abs(0xEE, PR).b(0xA9, enc("U")[0]).abs(0x20, "tile1").b(0xA9, enc("G")[0]).abs(0x8D, 0x2007)
-    a.label("p1_nx").abs(0xEE, CNT).abs(0xAD, CNT).b(0xC9, 13).br(0xF0, "p1_e").abs(0x4C, "p1_l")
-    a.label("p1_e").b(0xA9, 28, 0xA2, 0x05).abs(0x20, "at").b(0xA9, S_KEYS).abs(0x4C, "stext")
+    if not FIX:
+        # --- page 1: Levels 1-9, shrines A-D: the label, the nickname, the item
+        a.label("page1").b(0xA9, 0x00).abs(0x8D, CNT)
+        a.label("p1_l").abs(0xAD, CNT).b(0x0A, 0x18, 0x69, 0x02).b(0xA2, 0x02).abs(0x20, "at")
+        a.abs(0xAD, CNT).b(0x18, 0x69, S_LABEL).abs(0x20, "stext")
+        a.abs(0xEE, PR).b(0xA9, 0x04).abs(0x8D, PC)
+        a.abs(0xAE, CNT).abs(0xBD, "recofs").b(0xAA).abs(0xBD, GL.REC).br(0xF0, "p1_nn")
+        a.b(0xAA, 0xCA).abs(0xBD, "nlo").b(0x85, 0x00).abs(0xBD, "nhi").b(0x85, 0x01).abs(0x20, "text").abs(0x4C, "p1_it")
+        a.label("p1_nn").b(0xA9, S_UNSEEN).abs(0x20, "stext")
+        a.label("p1_it").abs(0xCE, PR).b(0xA9, 28).abs(0x8D, PC)
+        a.abs(0xAE, CNT).abs(0xBC, "stoidx").abs(0xB9, STORE).br(0x10, "p1_nx").b(0x29, 0x7F)
+        a.b(0xC9, len(items)).br(0xB0, "p1_ug").abs(0x20, "ipic").abs(0x4C, "p1_nx")
+        # (owner 2026-11-27) an upgrade (the Upgrade mix's old man or shrine: its ware slot's code, past the items): UG
+        a.label("p1_ug").abs(0xEE, PR).b(0xA9, enc("U")[0]).abs(0x20, "tile1").b(0xA9, enc("G")[0]).abs(0x8D, 0x2007)
+        a.label("p1_nx").abs(0xEE, CNT).abs(0xAD, CNT).b(0xC9, 13).br(0xF0, "p1_e").abs(0x4C, "p1_l")
+        a.label("p1_e").b(0xA9, 28, 0xA2, 0x05).abs(0x20, "at").b(0xA9, S_KEYS).abs(0x4C, "stext")
+
+    if FIX:
+        # --- the finds (lol_endfinds' rows: a count, then the items; $FE an upgrade: UG)
+        # drow: X = a row, at PR / PC: its items, two columns each
+        a.label("drow").abs(0xBD, "rowofs").abs(0x8D, DIX).b(0xAA).abs(0xBD, EF.ROWS).abs(0x8D, DCNT)
+        a.label("dr_l").abs(0xAD, DCNT).br(0xD0, "dr_go").b(0x60)
+        a.label("dr_go").abs(0xEE, DIX).abs(0xAE, DIX).abs(0xBD, EF.ROWS).b(0xC9, EF.UG).br(0xD0, "dr_it")
+        a.abs(0xEE, PR).b(0xA9, enc("U")[0]).abs(0x20, "tile1").b(0xA9, enc("G")[0]).abs(0x8D, 0x2007)
+        a.abs(0xCE, PR).abs(0x4C, "dr_n")
+        a.label("dr_it").abs(0x20, "ipic")
+        a.label("dr_n").abs(0xEE, PC).abs(0xEE, PC).abs(0xCE, DCNT).abs(0x4C, "dr_l")
+        # lab: A = a character, at row PR + 1, column 2
+        a.label("lab").b(0x48).abs(0xEE, PR).b(0xA9, 0x02).abs(0x8D, PC).b(0x68).abs(0x20, "tile1").abs(0xCE, PR)
+        a.b(0x60)
+        # page 1: levels 1-9, shrines A-D
+        a.label("fpage1").b(0xA9, 0x00).abs(0x8D, ROWC)
+        a.label("f1_l").abs(0xAD, ROWC).b(0x0A, 0x18, 0x69, 0x02).b(0xA2, 0x02).abs(0x20, "at")
+        a.abs(0xAE, ROWC).abs(0xBD, "rlab").abs(0x20, "lab")
+        a.b(0xA9, 0x04).abs(0x8D, PC).abs(0xAE, ROWC).abs(0x20, "drow")
+        a.abs(0xEE, ROWC).abs(0xAD, ROWC).b(0xC9, 13).br(0xD0, "f1_l")
+        a.b(0xA9, 28, 0xA2, 0x05).abs(0x20, "at").b(0xA9, S_KEYS).abs(0x4C, "stext")
+        # page 2: the triforce caves, shops and other caves, the Armos, the coast
+        a.label("fpage2").b(0xA9, 2, 0xA2, 2).abs(0x20, "at").b(0xA9, S_TRI).abs(0x20, "stext")
+        for k, (pr, row) in enumerate(((4, EF.R_TRI4), (6, EF.R_TRI8))):
+            a.b(0xA9, pr, 0xA2, 2).abs(0x20, "at").b(0xA9, enc(str(TRI_N[k]))[0]).abs(0x20, "lab")
+            a.b(0xA9, 0x04).abs(0x8D, PC).b(0xA9, 0x1B).abs(0x20, "ipic")         # (the triforce)
+            a.b(0xA9, 0x08).abs(0x8D, PC).b(0xA2, row).abs(0x20, "drow")
+        for pr, st, row in ((9, S_SHOPS, EF.R_SHOPS), (13, S_ARMOS, EF.R_ARMOS), (17, S_COAST, EF.R_COAST)):
+            a.b(0xA9, pr, 0xA2, 2).abs(0x20, "at").b(0xA9, st).abs(0x20, "stext")       # (the items on an even row:
+            a.b(0xA9, pr + 1, 0xA2, 2).abs(0x20, "at").b(0xA2, row).abs(0x20, "drow")   #  the attributes' 16x16)
+        a.b(0xA9, 28, 0xA2, 5).abs(0x20, "at").b(0xA9, S_KEYS).abs(0x4C, "stext")
+        a.label("rlab").b(*[enc(c)[0] for c in "123456789ABCD"])
+        a.label("rowofs").b(*[r * EF.STRIDE for r in range(EF.NROWS)])
 
     # --- page 2
     a.label("page2").b(0xA9, 2, 0xA2, 2).abs(0x20, "at").b(0xA9, S_TIME).abs(0x20, "stext")
@@ -356,6 +417,10 @@ def build_show(org, rom, names, items, L):
 STRINGS = [f"LEVEL-{n}" for n in range(1, 10)] + [f"SHRINE-{c}" for c in "ABCD"] + [
     "???", "START-FLIP  SELECT-END", "TIME", "OLD MEN CARDS", "UPGRADES", "INVENTORY"]
 S_LABEL, S_UNSEEN, S_KEYS, S_TIME, S_BADGES, S_UPGRADES, S_INVENTORY = 0, 13, 14, 15, 16, 17, 18
+S_TRI, S_SHOPS, S_ARMOS, S_COAST = 19, 20, 21, 22         # (seeded: the finds' pages; appended in apply)
+FIX_STRINGS = ["TRIFORCE CAVES", "SHOPS AND OTHER CAVES", "ARMOS", "COAST"]
+TRI_N = (4, 8)                          # (the triforce caves' counts: the seed's, set in apply)
+CACHE, TBASE, DIX, DCNT, ROWC = 0x0290, 0x02C0, 0x02C1, 0x02C2, 0x02C3   # (RAM: the end screen's own)
 FONT_X = 0x21                           # "X"
 # the inventory: (row, column, address, kind, base): kind 0 the item base + the byte (1-3 / 1-2), $80-$82 special
 INV = [(16, 6, 0x0660, 0, 0x0B),         # raft ($0C)
@@ -407,6 +472,14 @@ def apply(rom: bytearray, notes: list) -> None:
     items = item_table(rom)
     ds, _ = GL.designs()
     names = [display_name(d[2]) for d in ds]
+    import lol_endfinds as EF
+    global STRINGS, TRI_N
+    if EF._on():                        # (seeded: no nicknames; the finds' strings; the caves' counts)
+        names = []
+        if len(STRINGS) == S_TRI:
+            STRINGS = STRINGS + FIX_STRINGS
+        import lol_v10 as V10
+        TRI_N = (V10.tri4_count(), V10.tri8_count())
     L = P.LOAD
 
     def build(org):
@@ -421,6 +494,8 @@ def apply(rom: bytearray, notes: list) -> None:
         a.fix = []
         return a
     show = V.put0(rom, build)
+    if EF._on():
+        EF.FAR_SHOW = show.labels["c_far"]
     tick = V.put0(rom, build_tick)
     # the NMI's sound call (bank 7; lol_genload's finish copies it to bank 15)
     patch(rom, 7, NMI_SOUND, bytes([0x20, SOUND & 0xFF, SOUND >> 8]),

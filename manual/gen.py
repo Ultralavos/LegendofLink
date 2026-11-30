@@ -200,7 +200,7 @@ P(f'''<section class="page"><h1 class="band">WHAT'S NEW</h1>
 <li><b>New items.</b> The bomb upgrade, the blue book and XP bags, dealt from a shuffled item deck.</li>
 <li><b>Triforce caves.</b> Rewards for 3-5 and for 6-8 triforce pieces.</li>
 <li><b>Secret modes.</b> Swordless and Hard mode can be found in any game.</li>
-<li><b>A final report.</b> Your time, cards, upgrades and treasure after the credits.</li>
+<li><b>A final report.</b> Where you found everything, your time, cards and upgrades after the credits.</li>
 </ul>
 {shot("img/start.png", "The XP count sits below the rupees on the status bar.", "small")}
 </section>''')
@@ -413,9 +413,11 @@ P(f'''<section class="page"><h1 class="band">SECRET MODES</h1>
 
 # ---------------- end
 P(f'''<section class="page"><h1 class="band">THE END OF YOUR QUEST</h1>
-<p>After the credits, press <b>START</b> to see your final report. START flips between its two pages and SELECT goes on.</p>
-<div class="two">{shot("img/st_p1.png", "Page 1: every dungeon's nickname and its treasure.")}{shot("img/st_p2.png", "Page 2: time, cards, upgrades and inventory.")}</div>
-<p>Page 1 lists Levels 1-9 and Shrines A-D with their nicknames and the item each old man or prize gave. Page 2 shows your time from the start of the file, your old men cards, the upgrades you bought and everything you carried.</p>
+<p>After the credits, press <b>START</b> to see your final report. START flips through its three pages and SELECT goes on.</p>
+<div class="two">{shot("img/st_p1.png", "Page 1: what you found in each level and shrine.")}{shot("img/st_f2.png", "Page 2: the triforce caves, shops and other caves, the Armos and the coast.")}</div>
+<p>Page 1 lists Levels 1-9 and Shrines A-D, each with everything you found there: old men's gifts, shrine prizes, cellar and floor items, potions and cards. Page 2 does the same for the two triforce caves, the Armos and the coast item; <b>Shops and other caves</b> shows the rest of what you carry. UG marks an upgrade. Triforces, maps, compasses, keys, bombs, rupees and hearts are left out.</p>
+<div class="two">{shot("img/st_p2.png", "Page 3: time, cards, upgrades and inventory.")}<div></div></div>
+<p>Page 3 shows your time from the start of the file, your old men cards, the upgrades you bought and everything you carried.</p>
 <div class="hint"><b>RACE</b> Same seed, same game: compare times with friends whose four-picture code matches yours.</div>
 </section>''')
 

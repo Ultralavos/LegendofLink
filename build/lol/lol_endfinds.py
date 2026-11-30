@@ -1,4 +1,4 @@
-"""(Work in progress: not used by the build yet.) Legend of Link: the end screen's finds (owner 2026-11-29; seeded games). Where Link found his items, a row each:
+"""Legend of Link: the end screen's finds (owner 2026-11-29; seeded games). Where Link found his items, a row each:
 levels 1-9 and shrines A-D (page 1); the 4- and 8-triforce caves, "shops and other caves", the Armos, the coast
 (page 2). Not shown: triforces, maps, compasses, minor drops (keys, bomb packs, pity hearts, rupees...). An upgrade
 shows as UG.
@@ -14,12 +14,12 @@ New, written as an item is taken (TAKE, from lol_bombup's take, bank 0's af: far
 Shops and other caves: what Link owns that no other row shows (keys, bomb packs and pity hearts aside; consumed items
 are gone, a lower tier under a higher one isn't seen). Upgrades: those owned less the UG on the other rows.
 
-COLLECT (the end screen's start, far-called) fills ROWS ($0400: 18 rows of 16 bytes: a count, then up to 15 item
+COLLECT (the end screen's start, far-called) fills ROWS ($0400: 18 rows of 14 bytes: a count, then up to 13 item
 codes; $FE an upgrade); lol_stats draws them."""
 from lol_af import Asm, BANK, place
 
 ROWS = 0x0400
-NROWS, STRIDE, MAXN = 18, 16, 15
+NROWS, STRIDE, MAXN = 18, 14, 13
 R_TRI4, R_TRI8, R_SHOPS, R_ARMOS, R_COAST = 13, 14, 15, 16, 17
 UG = 0xFE
 NITEMS = 0x2B                             # lol_stats' item pictures: codes 0-$2A; past them an upgrade's ware code
@@ -79,15 +79,17 @@ def take_code(rom):
         a = Asm(org)
         a.label("take").abs(0x8D, T).b(0x8A, 0x48, 0x98, 0x48)
         a.abs(0xAD, T).b(0xA2, len(DROPS) - 1)
-        a.label("t_d").abs(0xDD, "drops").br(0xF0, "t_out").b(0xCA).br(0x10, "t_d")
+        a.label("t_d").abs(0xDD, "drops").br(0xF0, "t_o").b(0xCA).br(0x10, "t_d").br(0x30, "t_go")
+        a.label("t_o").abs(0x4C, "t_out")
+        a.label("t_go").abs(0xAD, T)
         a.b(0xC9, NITEMS).br(0x90, "t_c").b(0xA9, UG).abs(0x8D, T)                  # (an upgrade's code: UG)
-        a.label("t_c").b(0xA5, 0x10).br(0xF0, "t_ow").abs(0xAE, 0x0678).br(0xD0, "t_out")   # (A-F: the shrines)
-        a.b(0xC9, 0x09).br(0xF0, "t_l9").br(0xB0, "t_out")
+        a.label("t_c").b(0xA5, 0x10).br(0xF0, "t_ow").abs(0xAE, 0x0678).br(0xD0, "t_o")   # (A-F: the shrines)
+        a.b(0xC9, 0x09).br(0xF0, "t_l9").br(0xB0, "t_o")
         # levels 1-8: the spot whose room this is (SUB_RM 0-2): its entrance byte $C0 | the item
-        a.b(0x38, 0xE9, 0x01, 0x85, 0x0F)                                       # ($0F: level - 1; kept by af)
+        a.b(0x38, 0xE9, 0x01).abs(0x8D, T2)                                     # (T2: level - 1)
         a.b(0xA0, 0x02)
-        a.label("t_s").abs(0xB9, SUB_RM).b(0xC5, 0xEB).br(0xF0, "t_sf").b(0x88).br(0x10, "t_s").br(0x30, "t_out")
-        a.label("t_sf").b(0x98, 0x18, 0x65, 0x0F, 0x65, 0x0F, 0x65, 0x0F, 0xAA)  # X = (level - 1) * 3 + Y
+        a.label("t_s").abs(0xB9, SUB_RM).b(0xC5, 0xEB).br(0xF0, "t_sf").b(0x88).br(0x10, "t_s").br(0x30, "t_o")
+        a.label("t_sf").b(0x98, 0x18).abs(0x6D, T2).abs(0x6D, T2).abs(0x6D, T2).b(0xAA)   # X = (level - 1) * 3 + Y
         a.abs(0xBC, "slots").abs(0xAD, T).b(0xC9, UG).br(0xD0, "t_sv").b(0xA9, 0x3F)   # (UG: $FF)
         a.label("t_sv").b(0x09, 0xC0).abs(0x99, HINT_QS).br(0x30, "t_out")
         # level 9: its cellars (SUB_RM 0 / 1) -> STORE 15 / 16
@@ -124,8 +126,8 @@ def collect_code(rom):
         a.label("c_s").abs(0xBD, "s_lo").b(0x85, 0x00).abs(0xBD, "s_hi").b(0x85, 0x01).b(0xA0, 0x00, 0xB1, 0x00)
         a.abs(0xBC, "s_kind").br(0xD0, "c_sp")
         a.b(0x09, 0x00).br(0x10, "c_n").b(0x29, 0x7F).br(0x10, "c_add")
-        a.label("c_sp").b(0xC9, 0xFE).br(0xF0, "c_n").b(0x48, 0x29, 0xC0, 0xC9, 0xC0, 0x68).br(0xD0, "c_n")
-        a.b(0x29, 0x3F)
+        a.label("c_sp").b(0xC9, 0xFE).br(0xF0, "c_n").abs(0x8D, T).b(0x29, 0xC0, 0xC9, 0xC0).br(0xD0, "c_n")
+        a.abs(0xAD, T).b(0x29, 0x3F)
         a.label("c_add").b(0xC9, NITEMS).br(0x90, "c_a2").b(0xA9, UG)
         a.label("c_a2").abs(0xBC, "s_row").abs(0x20, "add")
         a.label("c_n").b(0xE8, 0xE0, len(src)).br(0xD0, "c_s")
@@ -160,10 +162,11 @@ def collect_code(rom):
         a.abs(0x20, "add").abs(0x4C, "r_ad")
         a.label("r_x").b(0x68, 0xAA, 0x60)
         # add: A = an item onto row Y (X kept)
-        a.label("add").abs(0x8D, T).b(0x8A, 0x48, 0x98, 0x0A, 0x0A, 0x0A, 0x0A, 0xA8, 0xAA)
+        a.label("add").abs(0x8D, T).b(0x8A, 0x48).abs(0xB9, "rowofs").b(0xA8, 0xAA)
         a.abs(0xBD, ROWS).b(0xC9, MAXN).br(0xB0, "ad_x").abs(0xFE, ROWS)
-        a.b(0x18).abs(0x7D, ROWS).b(0xA8).abs(0xAD, T).abs(0x99, ROWS)
+        a.b(0x8A, 0x18).abs(0x7D, ROWS).b(0xA8).abs(0xAD, T).abs(0x99, ROWS)   # (Y = the row + its new count)
         a.label("ad_x").b(0x68, 0xAA, 0x60)
+        a.label("rowofs").b(*[r * STRIDE for r in range(NROWS)])
         a.label("s_lo").b(*[s[2] & 0xFF for s in src])
         a.label("s_hi").b(*[s[2] >> 8 for s in src])
         a.label("s_kind").b(*[s[1] for s in src])

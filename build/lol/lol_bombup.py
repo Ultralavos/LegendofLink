@@ -519,7 +519,11 @@ def apply(rom: bytearray, notes: list) -> None:
     ZL = lol_zombie.lib(rom)
     def b_af(org):                                      # A-F's reward: out as the triforce (A = the item, kept)
         t = Asm(org)
-        t.label("af").abs(0x20, "rec").abs(0x20, ZL["z_item"])                   # (Zombie Link: hearts drain him)
+        t.label("af")
+        import lol_endfinds as EF
+        if EF._on():                                    # (seeded: the end screen's finds, lol_endfinds' TAKE)
+            t.b(*V.far(0, 0))
+        t.abs(0x20, "rec").abs(0x20, ZL["z_item"])                                # (Zombie Link: hearts drain him)
         t.b(0x48, 0xC5, 0xAB).br(0xD0, "k_n")                                     # PHA / the room's item?
         t.b(0xA5, 0x10).br(0xF0, "k_n").abs(0xAD, INSIDE).br(0xF0, "k_n")        # in A-F
         t.abs(0xAD, REWARD_ROOM).b(0x49, 0x80, 0xC5, 0xEB).br(0xD0, "k_n")       # the reward's room
@@ -572,6 +576,9 @@ def apply(rom: bytearray, notes: list) -> None:
         t.label("inc").b(0x01, 0x04, 0x10)
         return t.label("xpv").b(15, 25)
     af0 = V.put0(rom, b_af).labels["af"]
+    import lol_endfinds as EF
+    if EF._on():
+        EF.FAR_TAKE = af0
     hi0 = V.put0(rom, b_hi).labels["hi"]
     a.label("take").label("tk_af").b(*V.far(0, af0)).b(0xC9, BOMB_UP).br(0xB0, "k_hi").abs(0x4C, POUCH_W)   # (WRAM: potions)
     a.label("k_hi").label("tk_hi").b(*V.far(0, hi0)).b(0x68, 0x68, 0x60)      # (out of TakeItem)

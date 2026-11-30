@@ -328,7 +328,7 @@ def deal_routine(rom):
         # (blue, +25) XP bag
         a.label("empty").b(0xA9, LETTER if has_letter() else 0x2A)
         a.label("store").b(0x09, 0x80).abs(0x99, HINT_QS)
-        a.label("have").b(0xC9, 0xFE).br(0xF0, "ret").b(0x29, 0x7F)
+        a.label("have").b(0xC9, 0xFE).br(0xF0, "ret").b(0x29, 0x3F)       # (bit 6: taken, lol_endfinds)
         a.label("ret").abs(0x8D, T).b(0x68, 0xA8, 0x68, 0xAA).abs(0xAD, T).b(0x60)
         # ground (the coast's and the Armos' stubs): the deal; the upgrade card its item (lol_upmix; X, Y kept)
         a.label("ground").abs(0x20, "deal")
