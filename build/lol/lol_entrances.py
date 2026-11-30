@@ -101,13 +101,21 @@ def fixed_quotes(rom):
     cave), so the same caves say the same things for everyone: first every quote about an upgrade of this seed's pool,
     then the general and fun quotes mixed; quotes that need something of Link's (the boomerang, the bait...) left out.
     None otherwise."""
+    global FIXED_QUOTES
     import lol_v10 as V10
-    if not (V10.ON and os.environ.get("LOL_RACE") == "1"):
+    import lol_island
+    race = V10.ON and os.environ.get("LOL_RACE") == "1"
+    if not (race or lol_island.ACTIVE):
         return None
     import re
     import lol_genload as GL, lol_fixed
     dealt = lol_fixed.deal(GL.deal_info(rom))
     caves = [i for i, d in enumerate(dealt) if d == HINT]
+    if not race:                        # (owner 2026-11-29) the East Island's hint in one cave; the rest roll as ever
+        out = [0] * len(dealt)
+        out[lol_island.hint_cave(caves)] = lol_island.quote_index() + 1
+        FIXED_QUOTES = [lol_island.QUOTE]
+        return out
     lines = GL.hint_lines()
     up = [i for i, t in enumerate(lines) if "the upgrade " in t]
     # (owner 2026-11-28) no hints about places: the tracker shows them now
@@ -122,8 +130,13 @@ def fixed_quotes(rom):
     out = [0] * len(dealt)
     for c, q in zip(caves, order):
         out[c] = q + 1
-    global FIXED_QUOTES
     FIXED_QUOTES = [lines[q] for q in order]
+    if lol_island.ACTIVE:               # (owner 2026-11-29) one cave tells of the East Island instead
+        c = lol_island.hint_cave(caves)
+        if out[c]:
+            FIXED_QUOTES.remove(lines[out[c] - 1])
+        out[c] = lol_island.quote_index() + 1
+        FIXED_QUOTES.append(lol_island.QUOTE)
     return out
 
 

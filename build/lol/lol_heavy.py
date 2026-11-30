@@ -44,9 +44,9 @@ GREY = 0                                # the overworld's grey background palett
 GREY_PAL = (0x00, 0x55, 0xAA, 0xFF)[GREY]
 ACTIVE = T.index("heavy bracelet") in T.POOL
 
-THORN_C, SHOP_C, SECRET_C, HINT_C, FREE_C = 1, 2, 3, 4, 5
+THORN_C, SHOP_C, SECRET_C, HINT_C, FREE_C, ISLAND_C = 1, 2, 3, 4, 5, 6
 ODDS = [(THORN_C, 30), (SHOP_C, 10), (SECRET_C, 20), (HINT_C, 3), (FREE_C, 1)]
-DEST = {THORN_C: TAKE_ANY, SHOP_C: SHOP, SECRET_C: SECRET100, HINT_C: HINT, FREE_C: TAKE_ANY}
+DEST = {THORN_C: TAKE_ANY, SHOP_C: SHOP, SECRET_C: SECRET100, HINT_C: HINT, FREE_C: TAKE_ANY, ISLAND_C: TAKE_ANY}
 SPECIAL_TEXT = {THORN_C: ["WITH THIS YOU DEAL", "DAMAGE BACK WHEN", "ENEMIES TOUCH YOU"],
                 "sleep": ["THIS LULLABY PUTS SOME", "ENEMIES TO SLEEP,", "AND SLOWS OTHERS"]}   # (owner 2026-11-25)
 HINTS = {"swordless": ["ENTER 5 DOORS BEFORE", "YOU TAKE A SWORD, THEN", "VISIT THE SWORD CAVE"],
@@ -81,14 +81,17 @@ CAVES = ([(r, DEALT[r], 0x14, THORN, HINT_MODE) for r in (G6, A10)] if ACTIVE el
         ([(r, DEALT2[r], 0x05, T.SLEEP, HINT_MODE2) for r in (H16, E4)] if ACTIVE2 else [])
 import lol_secret                       # (owner 2026-11-25: a rare seed's secret spot: a hint cave of its own)
 CAVES += lol_secret.caves()
+import lol_island                       # (owner 2026-11-29: the East Island's take-any cave, D15's stairs)
+if lol_island.ACTIVE:
+    CAVES.append((lol_island.D15, ISLAND_C, 0, None, HINT_MODE))
 
 
 def describe():
     out = []
     for r, c, item, bit, mode in CAVES:
-        sp = "Thorn Bracelet" if bit == THORN else "Song of Sleep"
+        sp = "Thorn Bracelet" if bit == THORN else "Song of Sleep" if bit else ""
         names = {THORN_C: sp, SHOP_C: "secret shop", SECRET_C: "100 rupees", HINT_C: f"hint ({mode})",
-                 FREE_C: "free ring / book / sword"}
+                 FREE_C: "free ring / book / sword", ISLAND_C: "East Island (pick one)"}
         out.append(f"{'ABCDEFGH'[r // 16]}{r % 16 + 1} {names[c]}")
     return ", ".join(out) or "no Heavy Bracelet / Song of Discovery this seed"
 
@@ -238,6 +241,8 @@ def apply(rom: bytearray, notes: list) -> None:
             sys.path.insert(0, p)
     from zora.rom.serialize.text import _encode_quote
     import build_mock as base
+    if lol_island.ACTIVE:
+        lol_island.apply_rom(rom, notes)
     if ACTIVE:
         heavy_screens(rom, notes)
     if ACTIVE2:
@@ -286,7 +291,8 @@ def _zora_colors(rom, notes):
         a.b(0xA4, 0xEB).abs(0xB9, 0x687E).b(0x29, 0x08).br(0xD0, "r").abs(0xAD, 0x035A)
         a.label("r").b(0x60)
         return a
-    z = free_in(rom, 5, len(zpal(0x8000).bytes()), 0xB000)
+    nz = len(zpal(0x8000).bytes())
+    z = free_in(rom, 5, nz, 0xB000, 0xBD40 - nz)               # (lol_snubber: $BD5E on)
     place(rom, 5, z, zpal(z).bytes())
     notes.append(f"heavy: G6's Zora colors (bank 5 ${z:04X})")
     patch(rom, 7, 0xEA9A, bytes([0xAD, 0x5A, 0x03, 0xC9, 0x65]), bytes([0x20, z & 0xFF, z >> 8, 0xC9, 0x65]))
@@ -309,6 +315,23 @@ def tileobj_reset(rom, notes):
     at = free_in(rom, 5, len(stub(0x8000).bytes()), 0x8000, 0xB000)     # (low: the $B000+ room is spoken for)
     place(rom, 5, at, stub(at).bytes())
     patch(rom, 5, 0xAA1B, bytes([0xAD, 0xAF, 0x6B]), bytes([0x20, at & 0xFF, at >> 8]))
+    import lol_island
+    if lol_island.ACTIVE:
+        # (owner 2026-11-29, the East Island) the layout loop's end (BCS RTS / JMP next column) -> a stub: the last
+        # column done, the island's squares (bank 3) before the RTS. The caller (bank 5 $A8BE) reloads what it uses.
+        import lol_v3core as V
+        isl = lol_island.code(rom)
+
+        def post(o):
+            a = Asm(o)
+            a.br(0xB0, "p_end").abs(0x4C, 0xAA2E)
+            a.label("p_end").b(*V.far(3, isl)).b(0x60)
+            return a
+        pa = free_in(rom, 5, len(post(0x8000).bytes()), 0xBDD8, 0xBF00)   # (above lol_snubber's $BD5E-$BDD3;
+                                                                            #  the low runs are fixed places' later)
+        place(rom, 5, pa, post(pa).bytes())
+        patch(rom, 5, 0xAABA, bytes([0xB0, 0x34, 0x4C, 0x2E, 0xAA]), bytes([0x4C, pa & 0xFF, pa >> 8, 0xEA, 0xEA]))
+        notes.append(f"East Island: layout hook bank 5 ${pa:04X}, squares bank 3 ${isl:04X}")
     notes.append(f"overworld tile object: cleared before each layout (bank 5 ${at:04X})")
 
 
@@ -359,6 +382,8 @@ def caves(rom, notes):
         a.label("w_l").b(0xA5, 0xEB).abs(0xDD, "rm").br(0xF0, "w_f").b(0xCA).br(0x10, "w_l")
         a.label("w_r").b(0x60)
         a.label("w_f").abs(0xBD, "opt").b(0xC9, THORN_C).br(0xF0, "w_th").b(0xC9, SHOP_C).br(0xF0, "w_sh")
+        if lol_island.ACTIVE:
+            a.b(0xC9, ISLAND_C).br(0xD0, "w_ni").abs(0x4C, "w_is").label("w_ni")
         if _fx.FIXED:                           # (the unscrambling made w_hi too far for a branch)
             a.b(0xC9, FREE_C).br(0xF0, "w_fr").b(0xC9, HINT_C).br(0xD0, "w_nh").abs(0x4C, "w_hi").label("w_nh").b(0x60)
         else:
@@ -401,6 +426,32 @@ def caves(rom, notes):
         a.label("b_r").b(0xA9, 0x11, 0x60)
         a.label("none").b(0xA9, 0x3F, 0x60)
         a.label("prices").b(150, 150, 100)
+        if lol_island.ACTIVE:
+            # (owner 2026-11-29) the East Island: silver arrows, red ring, magic key; each one Link has gives way to
+            # the next of the queue (Y: its place) he doesn't have, else a red potion
+            import lol_fixed
+            a.label("w_is").b(0xA2, ta, 0xA0, 0x00)
+            for k, (addr, least, item) in enumerate(((0x0659, 2, 0x09), (0x0662, 2, 0x13), (0x0664, 1, 0x0B))):
+                a.abs(0xAD, addr).b(0xC9, least).br(0xB0, f"is_h{k}")
+                if item == 0x13:                       # (Zombie Link: no ring for him)
+                    a.abs(0xAD, zl[0]).b(0x29, zl[1]).br(0xD0, f"is_h{k}")
+                a.b(0xA9, item).br(0xD0, f"is_p{k}")
+                a.label(f"is_h{k}").abs(0x20, "is_q")
+                a.label(f"is_p{k}").abs(0x20, "put")
+            a.b(0x60)
+            # is_q: A = the queue's next item Link doesn't have (Y on past it), else a red potion
+            a.label("is_q").b(0xC0, 0x00).br(0xD0, "is_q1").b(0xC8)
+            if lol_fixed.UPMIX:                        # (fewer than 3 upgrades: the next tier 3 one, its ware code)
+                import lol_upmix as UM
+                a.b(0x8A, 0x48, 0x98, 0x48).b(*V.far(UM.BANK_U, UM._PENDING_LABELS["uisle"])).abs(0x8D, THD)
+                a.b(0x68, 0xA8, 0x68, 0xAA).br(0xB0, "is_q1").abs(0xAD, THD).b(0x60)
+            a.label("is_q1").b(0xC0, 0x01).br(0xD0, "is_q2").b(0xC8)
+            a.abs(0xAD, 0x0661).b(0xC9, 0x02).br(0xB0, "is_q2").b(0xA9, 0x25, 0x60)        # blue book
+            a.label("is_q2").b(0xC0, 0x02).br(0xD0, "is_q3").b(0xC8)
+            a.abs(0xAD, 0x065A).br(0xD0, "is_q3").b(0xA9, 0x0A, 0x60)                       # bow
+            a.label("is_q3").b(0xC0, 0x03).br(0xD0, "is_q4").b(0xC8)
+            a.abs(0xAD, 0x067C).b(0xC9, 20).br(0xB0, "is_q4").b(0xA9, 0x24, 0x60)          # bomb upgrade
+            a.label("is_q4").b(0xA9, 0x20, 0x60)                                            # red potion
         # the take: in a special's cave, its bit (and its picture now: the owned ones reloaded). X kept.
         import lol_pictures as PIC
         a.label("take").b(0xA5, 0x10).br(0xD0, "t_x").b(0x8A, 0x48, 0xA2, n - 1)

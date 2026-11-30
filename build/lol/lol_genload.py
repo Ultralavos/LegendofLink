@@ -933,6 +933,12 @@ def hint_quotes():
         b = bytes(_encode_quote("|".join(w), center=False))
         assert len(b) <= 80, t
         out.append(b)                            # (stored back to back: the copy's 80 bytes run on harmlessly)
+    import lol_island
+    if lol_island.ACTIVE:                        # (owner 2026-11-29) the East Island's: after the seed's lines (no
+        w = textwrap.wrap(lol_island.QUOTE, 22)  #  random pick reaches it: lol_entrances gives it one hint cave)
+        assert len(w) <= 3, lol_island.QUOTE
+        w = [" " * ((22 - len(x)) // 2) + x for x in w]
+        out.append(bytes(_encode_quote("|".join(w), center=False)))
     return out
 
 

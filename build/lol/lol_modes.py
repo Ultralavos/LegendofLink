@@ -330,7 +330,7 @@ def apply_continue(rom: bytearray, notes: list) -> None:
         a.b(0x29, 0xF0, 0x48, 0x4A, 0x4A, 0x4A, 0x4A, 0xC9, 0x02, 0x90, 0x02, 0xA9, 0x02,
             0x8D, 0x73, 0x01, 0x68, 0x0D, 0x73, 0x01, 0x60)
         return a.bytes()
-    at = free_in(rom, 5, len(code(0x8000)), 0xB000)
+    at = free_in(rom, 5, len(code(0x8000)), 0xB000, 0xBD40 - len(code(0x8000)))   # (lol_snubber: $BD5E on)
     place(rom, 5, at, code(at))
     patch(rom, 5, 0x8B7A, bytes.fromhex("29f00902"), bytes([0x20, at & 0xFF, at >> 8, 0xEA]))
     notes.append(f"modes: start / continue hearts at most the containers (bank 5 ${at:04X})")

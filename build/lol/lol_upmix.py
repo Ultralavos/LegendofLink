@@ -37,6 +37,8 @@ V_NOSHOOT = VEC + 3 * 7
 V_U4 = VEC + 3 * 8                      # (1.0) the 4-triforce cave's upgrade (lol_v10's chooser)
 V_U8 = VEC + 3 * 9                      # (1.0) the 8-triforce cave's
 V_URES, V_UCHECK, V_UL9, V_UCARD, V_UITEM, V_UCAVE, V_UTAKE = (VEC + 3 * k for k in range(7))
+BANK_U = 14                             # (the bank this code and its vectors are in; the East Island cave far-calls
+                                        #  its uisle there directly: _PENDING_LABELS)
 UCONV = 0x01A3                          # (stack page, unused) 1 while in an upgrade cave turned plain shop
 PLAIN_CAVE = 13                         # the plain shop's wares and prices: shop cave 13's (the shield, bombs, arrows)
 TIER_OF = (0, 2)                        # old men: tier 1; shrine prizes: tier 3
@@ -182,6 +184,15 @@ def apply(rom: bytearray, notes: list) -> None:
         a.label("l9_h").abs(0xAD, UPL9).b(0xC9, 0xFF).br(0xD0, "l9_g").b(0xA9, 0x20, 0x60)
         a.label("l9_g").b(0xAA, 0xCA).b(*f0(E["uget"])).br(0xF0, "l9_s").b(0xA9, 0x20, 0x60)   # (taken: the potion)
         a.label("l9_s").abs(0x8E, UT.WIX + 2).b(0xA0, 0x02).abs(0x20, "uload").b(0xA9, UT.WARE_CODES[2], 0x60)
+        # uisle (the East Island's cave, far-called): while Link owns fewer than 3, the first tier 3 upgrade of his
+        # line he may have and doesn't own (a dry run: nothing marked; taking it gives it), in ware slot 0 ($2E, its
+        # picture loaded): A = $2E, C clear; C set: none
+        import lol_island
+        if lol_island.ACTIVE:
+            a.label("uisle").abs(0xAD, UT.OWN_N).b(0xC9, 0x03).br(0xB0, "is_no")
+            a.b(0xA9, 0x82).abs(0x20, "upick").br(0xB0, "is_no")
+            a.b(0x8A).abs(0x8D, UT.WIX).b(0xA0, 0x00).abs(0x20, "uload").b(0xA9, CODE_OM, 0x18, 0x60)
+            a.label("is_no").b(0x38, 0x60)
         # ucave (bank 1's cave fill, in place of the engine's upw): an upgrade cave while Link owns three and hasn't
         # bought there: a plain shop (UCONV; shop cave 13's wares); else upw as before
         from lol_upgrades import SHOPS, CAVE_WARES, CAVE_PRICES
