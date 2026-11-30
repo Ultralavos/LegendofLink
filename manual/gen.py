@@ -284,6 +284,7 @@ P(f'''<section class="page"><h1 class="band">DUNGEONS AND SHRINES (CONT.)</h1>
 {_rows}
 </table>
 <p>With Mixed, each level counts as its own quest's level.</p>
+<div class="hint"><b>HINT</b> A room with a free item on the floor can also have a push block, but a room that drops an item after clearing never will.</div>
 <h2>Roars</h2>
 <p>In Level 9 and the shrines, the rooms next to Ganon or a shrine's guardian echo with its roar while it lives. Follow the sound.</p>
 </section>''')

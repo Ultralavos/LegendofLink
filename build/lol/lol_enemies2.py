@@ -22,6 +22,7 @@ Hooks (bank 4, through lol_dodongo's trampoline into bank 2 with Y = 2 / 3 / 4):
   the darknut's draw (JSR $77DF at $9B76)            -> palettes from $04 / $05 = 3 (only used with the brown's
                                                        attribute bit)"""
 from lol_af import Asm, place, patch, BANK
+import lol_fixed as _fx
 
 BROWN_AT, BLUE_AQ_AT = 0x80, 0x90       # HeartValues: 9 / 10 containers
 HVE = 0x016F                            # lol_build: the containers enemies level up by (HeartValues; hard mode + 3)
@@ -39,7 +40,8 @@ T1, T2, T3, FLAG = 0x01A1, 0x01A2, 0x01A3, 0x01A4   # (stack page, unused); FLAG
 SPD = 0x01A5                            # the darknuts' speeds ($0B, $0C), read by their first update
 STUB_A, STUB_B, STUB_I, STUB_D, STUB_W = 0xBC84, 0xBC84 + 15, 0xBCF6, None, 0xBD58    # bank 4 free (STUB_W: 2 too; after the trampoline)
 BOMB = 0x29
-# Goriya Charger: blue goriyas ($05) at 12+ (HVE $B0): Link's colors (sprite palette 0, so the ring's), 6 health,
+# Goriya Charger: blue goriyas ($05) at 12+ (HVE $B0): seeded, sprite palette 3 (the blue moblins' colors;
+#  unseeded: Link's, palette 0), 6 health,
 # 4 hearts on contact, 15 XP; its boomerang doesn't hurt Link but stuns him (STUN frames of no input: lol_upgrades'
 # frame hook), and DELAY frames after that the goriya charges at him (2 px a frame, straight, until a wall,
 # the room's edge, 16 px past Link or MAX frames)
@@ -205,7 +207,9 @@ def apply(rom: bytearray, notes: list) -> None:
         g.label("go_u").b(0xA9, CHARGER_HP).abs(0x9D, 0x0485).b(0xA9, CHARGER_DMG).abs(0x8D, DMG + 0x05).b(0xA0, 0x03)
         g.label("go_w").abs(0xB9, "gopu").abs(0x99, PALT + GF).b(0x88).br(0x10, "go_w").b(0x60)
         g.label("gopv").b(*GPAL)
-        g.label("gopu").b(*[v & 0x80 for v in GPAL])
+        # (owner 2026-11-29, seeded) sprite palette 3 as the blue moblins in dungeons: the level's colors, the
+        #  Zoras' teal outside (unseeded: palette 0, Link's)
+        g.label("gopu").b(*[(v & 0x80) | (3 if _fx.FIXED else 0) for v in GPAL])
         return g
     gat = free_in(rom, 2, len(gob(0x8000).bytes()), 0xB940)
     global GO
