@@ -58,6 +58,9 @@ def frame_code(rom):
         a = Asm(org)
         a.label("fr").b(0xA5, 0xEB).abs(0xCD, ROOMP).br(0xF0, "f_s").abs(0x8D, ROOMP).b(0xA9, 0x00)
         a.abs(0x8D, PEND).abs(0x8D, STEP).abs(0x8D, SACT)
+        import lol_fixed as _fx
+        if _fx.FIXED:                   # (seeded, 2026-11-29: the tune's frame too, never a stale one)
+            a.abs(0x8D, FLAST)
         a.label("f_s").b(0xA5, 0x10).br(0xF0, "f_ow").abs(0x4C, "slp")
         a.label("f_ow").b(0xA5, 0x12, 0xC9, 0x05).br(0xF0, "f_m5").b(0x60)
         a.label("f_m5").abs(0xAD, DISC_BIT[0]).b(0x29, DISC_BIT[1]).br(0xD0, "f_up").b(0x60)
