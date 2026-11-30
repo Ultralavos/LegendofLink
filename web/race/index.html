@@ -87,7 +87,10 @@ body.obs .slot:not(.full):not(.pick) { border-color: transparent; }
 .pips { position: absolute; bottom: 0; display: flex; gap: 3px; }
 .pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
 .pips i.on { background: var(--ink); }
-.hearts b { position: absolute; font: 13px var(--pixel); color: var(--ink); text-shadow: 0 0 3px #000, 0 0 3px #000; bottom: 4px; right: 2px; }
+/* Link's level (his heart containers) big inside the heart */
+.hearts img { width: 60px; height: 60px; }
+.hearts b { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 7px; font: 20px var(--pixel); color: #fff; letter-spacing: -1px;
+  text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000; }
 
 /* under the items, lined up with the rows under the games: triforce caves with the triangles, old men cards with
    the old men, the coast and Armos boxes with the item spots' boxes */
