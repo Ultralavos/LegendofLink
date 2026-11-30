@@ -15,6 +15,7 @@ Scratch: $01BD (the room last seen), $01BE (the roar's timer).
 (owner 2026-11-25) While a room roars, the status bar's -LIFE- reads -ROAR- (for players who can't hear it): set
 at each check (coming in, then every 192 frames), back to -LIFE- when it stops or Link leaves the level."""
 from lol_af import Asm, BANK, patch
+import lol_fixed as _fx
 
 LASTR, RT = 0x01BD, 0x01BE
 ROARF, ROARN = 0x0164, 0x0165           # (stack page, untouched) -ROAR- up; this check's answer
@@ -51,7 +52,18 @@ def roar(rom: bytearray) -> int:
         q.label("g_f").b(0x8A, 0x4A).br(0xB0, "g_a").abs(0xB9, ATTR_B).br(0x90, "g_b")
         q.label("g_a").abs(0xB9, ATTR_A)
         q.label("g_b").b(0x4A, 0x4A, 0xE0, 0x02).br(0xB0, "g_ck").b(0x4A, 0x4A, 0x4A)
-        q.label("g_ck").b(0x29, 0x07, 0xC9, 0x07).br(0xD0, "g_n").b(0x38, 0x60)    # (7: a shutter)
+        q.label("g_ck").b(0x29, 0x07, 0xC9, 0x07).br(0xD0, "g_n")                   # (7: a shutter)
+        if _fx.FIXED:
+            # (2026-11-29, seeded) and the prize room's side toward it isn't a wall: another dungeon's boss room on
+            # the shared grid can face the prize room with a shutter of its own (phantom roars). (X < 2: the prize
+            # room's east / south door, bits 4-2; else its west / north door, bits 7-5)
+            q.b(0x98, 0x48).abs(0xAC, PRIZE_ROOM).b(0x8A, 0x4A).br(0xB0, "p_a").abs(0xB9, ATTR_B).br(0x90, "p_b")
+            q.label("p_a").abs(0xB9, ATTR_A)
+            q.label("p_b").b(0x4A, 0x4A, 0xE0, 0x02).br(0x90, "p_c").b(0x4A, 0x4A, 0x4A)
+            q.label("p_c").b(0x29, 0x07, 0xC9, 0x01).br(0xF0, "p_w").b(0x68, 0xA8, 0x38, 0x60)
+            q.label("p_w").b(0x68, 0xA8, 0x18, 0x60)
+        else:
+            q.b(0x38, 0x60)
         q.label("gdif").b(0x01, 0x10, 0xFF, 0xF0)
         return q
     import lol_names
@@ -148,7 +160,18 @@ def apply(rom: bytearray, notes: list) -> None:
         q.label("g_f").b(0x8A, 0x4A).br(0xB0, "g_a").abs(0xB9, ATTR_B).br(0x90, "g_b")
         q.label("g_a").abs(0xB9, ATTR_A)
         q.label("g_b").b(0x4A, 0x4A, 0xE0, 0x02).br(0xB0, "g_ck").b(0x4A, 0x4A, 0x4A)
-        q.label("g_ck").b(0x29, 0x07, 0xC9, 0x07).br(0xD0, "g_n").b(0x38, 0x60)    # (7: a shutter)
+        q.label("g_ck").b(0x29, 0x07, 0xC9, 0x07).br(0xD0, "g_n")                   # (7: a shutter)
+        if _fx.FIXED:
+            # (2026-11-29, seeded) and the prize room's side toward it isn't a wall: another dungeon's boss room on
+            # the shared grid can face the prize room with a shutter of its own (phantom roars). (X < 2: the prize
+            # room's east / south door, bits 4-2; else its west / north door, bits 7-5)
+            q.b(0x98, 0x48).abs(0xAC, PRIZE_ROOM).b(0x8A, 0x4A).br(0xB0, "p_a").abs(0xB9, ATTR_B).br(0x90, "p_b")
+            q.label("p_a").abs(0xB9, ATTR_A)
+            q.label("p_b").b(0x4A, 0x4A, 0xE0, 0x02).br(0x90, "p_c").b(0x4A, 0x4A, 0x4A)
+            q.label("p_c").b(0x29, 0x07, 0xC9, 0x01).br(0xF0, "p_w").b(0x68, 0xA8, 0x38, 0x60)
+            q.label("p_w").b(0x68, 0xA8, 0x18, 0x60)
+        else:
+            q.b(0x38, 0x60)
         q.label("gdif").b(0x01, 0x10, 0xFF, 0xF0)
         return q
     import lol_names
