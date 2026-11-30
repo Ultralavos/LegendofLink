@@ -64,6 +64,10 @@ body:not(.guide) .game span { display: none; }
 .head.p1 { left: 0; } .head.p2 { left: 1152px; }
 .name { font: 22px var(--pixel); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 290px; }
 .head.p2 .name { text-align: right; }
+/* the upgrade spots sit near the name, the spare room between them and the timer */
+.head .name { width: 250px; }
+.head.p1 .slots { margin: 0 auto 0 14px; }
+.head.p2 .slots { margin: 0 14px 0 auto; }
 .slots { display: flex; gap: 8px; }
 .slot { width: 56px; height: 56px; border-radius: 8px; border: 2px dashed var(--line); box-sizing: border-box; display: grid; place-items: center; cursor: pointer; }
 .slot:hover, .slot.pick { border-color: var(--gold); }
