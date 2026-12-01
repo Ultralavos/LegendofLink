@@ -153,6 +153,8 @@ def apply(rom: bytearray, notes: list) -> None:
     # while no charge runs sets that goriya's charge going
     import lol_fixed as _fxh, lol_uptable as _UTh
     GIBDO_DMG = rom[BANK(1) + DMG + 0x30 + 0x3870 - 0x8000]           # (the gibdo's own damage, WRAM's table)
+    KEESE_DMG = rom[BANK(1) + DMG + 0x1B + 0x3870 - 0x8000]
+    assert KEESE_DMG == rom[BANK(1) + DMG + 0x1D + 0x3870 - 0x8000]
     LL_DMG = rom[BANK(1) + DMG + 0x17 + 0x3870 - 0x8000]              # (the like like's)
     DAMP = _UTh.bit("magic dampener") if _fxh.FIXED else None
     XTUN = _UTh.bit("explosive tunic") if _fxh.FIXED else None
@@ -219,6 +221,14 @@ def apply(rom: bytearray, notes: list) -> None:
             g.label("se_s").b(0xA9, 0x12, 0x95, 0xAC, 0xA9, 0x01, 0x95, 0x28, 0xA5, 0x00, 0x95, 0x70, 0xA5, 0x01, 0x95, 0x84)
             g.label("se_n").b(0x68, 0xAA)
             g.label("se_x")
+            # (owner 2026-12-01) a leveled Keese (blue / black, in a level): 1 heart and a rupee stolen; none to steal:
+            # 2 hearts
+            g.b(0xA9, KEESE_DMG).abs(0x8D, DMG + _FX.KEESE).abs(0x8D, DMG + _FX.KEESE2)
+            g.abs(0xBD, 0x034F).b(0xC9, _FX.KEESE).br(0xF0, "ke_y").b(0xC9, _FX.KEESE2).br(0xD0, "ke_x")
+            g.label("ke_y").b(0xA5, 0x10).br(0xF0, "ke_x").abs(0xAD, HVE).b(0xC9, _lfx.LV["keese"]).br(0x90, "ke_x")
+            g.b(0xA9, 0x02).abs(0xAC, 0x066D).br(0xF0, "ke_s").abs(0xCE, 0x066D).b(0xA9, 0x01)
+            g.label("ke_s").abs(0x8D, DMG + _FX.KEESE).abs(0x8D, DMG + _FX.KEESE2)
+            g.label("ke_x")
             # (owner 2026-12-01) Explosive Tunic: a shot ($53 and up) or a red bomb's blast ($29) that harms Link sets
             # off one of his own bombs on him at once (a free bomb slot, $10 / $11; none free: no blast), then not
             # again for 5 seconds (TCOOL, counted down every other frame by lol_upgrades' frame hook)

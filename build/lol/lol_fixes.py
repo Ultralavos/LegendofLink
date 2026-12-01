@@ -174,6 +174,9 @@ BROKE, BROKE_RING, BROKE_SWORD = 0x607C, 0x40, 0x80   # (owner 2026-12-01: saved
 MARK, LASTROOM = 0x0150, 0x015C
 PRIME = 0x015D                          # (the decoder's scratch) a Sword-Eater done holding Link (its slot; 0 none):
                                         # its touch next frame is the explosion (lol_enemies2's harm)         # (the decoder's scratch, unused in play) per slot: a Sword-Eater set up
+KEESE, KEESE2, ZOL, GEL, GEL2 = 0x1B, 0x1D, 0x13, 0x14, 0x15   # (owner 2026-12-01) leveled: the blue and black
+# keese (not the Vires' red), Zols, the Gels a Zol splits into ($14: they become Zols) and the rooms' own ($15)
+KEESE_CAP, GEL_TIME, ZOL_REGEN, XP_KEESE = 7, 90, 15, 7
 NOXP_TYPE = 0x4E                        # past lol_build's XP table: no XP; not one the death code skips counting
 
 
@@ -204,6 +207,77 @@ def gibdo_code(rom):
     LPAL = w1(PALT + LF)
     assert all(w1(PALT + LF + k) == LPAL for k in range(LN)), "like like frames: one palette"
     UPG = 0x066B                                        # the blue like likes upgrade: UPGRADES $80
+    KF, ZF = w1(0x7594 + KEESE + 1), w1(0x7594 + ZOL + 1)
+    assert w1(0x7594 + KEESE + 2) == KF + 2 and w1(0x7594 + ZOL + 2) == ZF + 2, "two frames each"
+    KPAL, ZPAL = w1(PALT + KF), w1(PALT + ZF)
+    assert w1(PALT + KF + 1) == KPAL and w1(PALT + ZF + 1) == ZPAL
+    KLV, ZLV = lol_fixed.LV["keese"], lol_fixed.LV["zol"]
+
+    def build_kz(org):
+        k = Asm(org)
+        k.label("kz").abs(0xBD, 0x034F).b(0xC9, KEESE).br(0xF0, "g_kj").b(0xC9, KEESE2).br(0xF0, "g_kj")
+        k.b(0xC9, ZOL).br(0xF0, "g_zj").b(0xC9, GEL).br(0xF0, "g_4j").b(0xC9, GEL2).br(0xF0, "g_5j")
+        k.b(0xC9, 0x60).br(0xF0, "g_6j").b(0xC9, 0x00).br(0xF0, "g_6j")   # (a keese dies straight to an empty slot)
+        k.label("kz_nj").b(0xA9, 0x00).abs(0x9D, MARK)
+        k.label("kz_o").b(0x60)
+        k.label("g_kj").abs(0x4C, "g_k")
+        k.label("g_zj").abs(0x4C, "g_z")
+        k.label("g_4j").abs(0x4C, "g_4")
+        k.label("g_5j").abs(0x4C, "g_5")
+        k.label("g_6j").abs(0x4C, "g_60")
+        k.label("z_nj").b(0xA9, 0x00).abs(0x9D, MARK).b(0x60)
+        # (owner 2026-12-01) a leveled Keese just killed (the death code leaves its type in $0412; the slot empty, or
+        # a death puff, $60): XP_KEESE less the containers (lol_build's table gives a keese's 4, nothing at these
+        # levels); $0412 then a gel's (no drops either), so once
+        k.label("g_60").abs(0xBD, 0x0412).b(0xC9, KEESE).br(0xF0, "x6_k").b(0xC9, KEESE2).br(0xD0, "z_nj")
+        k.label("x6_k").abs(0xAD, HVE).b(0xC9, KLV).br(0x90, "z_nj").b(0xA9, GEL).abs(0x9D, 0x0412)
+        k.abs(0xAD, 0x066F).b(0x4A, 0x4A, 0x4A, 0x4A, 0x18, 0x69, 0x01, 0x85, 0x02)
+        k.b(0xA9, XP_KEESE, 0x38, 0xE5, 0x02).br(0x90, "z_nj").b(0x18).abs(0x6D, 0x0677).abs(0x8D, 0x0677)
+        k.br(0x90, "z_nj").b(0xA9, 0xFF).abs(0x8D, 0x0677).br(0xD0, "z_nj")
+        # (owner 2026-12-01) a leveled Keese: each kill in the room (RoomKillCount $034F, at most KEESE_CAP) adds a
+        # quarter of its own speed (its flight's $041F, the fraction it moves by) as extra steps: MARK the fraction
+        k.label("g_k").abs(0xAD, HVE).b(0xC9, KLV).br(0x90, "z_nj").abs(0xAD, 0x034F).br(0xF0, "k_o")
+        k.b(0xC9, KEESE_CAP).br(0x90, "k_c").b(0xA9, KEESE_CAP)
+        k.label("k_c").b(0x85, 0x02).abs(0xBD, 0x041F).b(0x29, 0xE0, 0x4A, 0x4A, 0x85, 0x03).br(0xF0, "k_o")
+        k.label("k_lp").abs(0xBD, MARK).b(0x18, 0x65, 0x03).abs(0x9D, MARK).br(0x90, "k_nx")
+        k.b(0xB5, 0x98, 0x4A).br(0x90, "k_1").b(0xF6, 0x70)
+        k.label("k_1").b(0x4A).br(0x90, "k_2").b(0xD6, 0x70)
+        k.label("k_2").b(0x4A).br(0x90, "k_3").b(0xF6, 0x84)
+        k.label("k_3").b(0x4A).br(0x90, "k_nx").b(0xD6, 0x84)
+        k.label("k_nx").b(0xC6, 0x02).br(0xD0, "k_lp")
+        k.label("k_o").abs(0x4C, "kz_o")
+        # a leveled Zol: 4 health the first frame the game has set its own ($A6: done); one a Gel became ($B0-$BE:
+        # counting) gains 1 every ZOL_REGEN frames up to 4
+        k.label("z_o").abs(0x4C, "kz_o")
+        k.label("g_z").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).b(0xC9, 0xA6).br(0xF0, "z_o")
+        k.b(0xC9, 0xB0).br(0xB0, "z_rg").abs(0xBD, 0x0485).br(0xF0, "z_o")
+        k.label("z_full").b(0xA9, 0x40).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o")
+        k.label("z_rg").abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, 0xB0 + ZOL_REGEN).br(0x90, "z_o")
+        k.b(0xA9, 0xB0).abs(0x9D, MARK).abs(0xBD, 0x0485).b(0x18, 0x69, 0x10).abs(0x9D, 0x0485)
+        k.b(0xC9, 0x40).br(0xB0, "z_full").br(0x90, "z_o")
+        # a leveled Gel from a split: 2 health (the frame after it appears), then GEL_TIME frames on it becomes a
+        # Zol with 2 health, regaining the rest (MARK 1 - GEL_TIME: its count)
+        k.label("z_nj2").abs(0x4C, "kz_nj")
+        k.label("z_o2").abs(0x4C, "kz_o")
+        k.label("g_4").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).br(0xF0, "g4_n")
+        k.b(0xC9, GEL_TIME + 1).br(0xB0, "g4_n").b(0xC9, 0x01).br(0xD0, "g4_c").b(0xA9, 0x20).abs(0x9D, 0x0485)
+        k.label("g4_c").abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, GEL_TIME + 1).br(0x90, "z_o2")
+        k.b(0xA9, ZOL).abs(0x9D, 0x034F).b(0xA9, 0x20).abs(0x9D, 0x0485).b(0xA9, 0xB0).abs(0x9D, MARK)
+        k.b(0xA9, 0x00, 0x95, 0xAC)                                             # (a Zol's state: 0, walking; 2 splits)
+        k.br(0xF0, "z_o2")
+        k.label("g4_n").b(0xA9, 0x01).abs(0x9D, MARK).br(0xD0, "z_o2")
+        # a room's own leveled Gel: 2 health, the frame after it is first seen ($A7, then $A6)
+        k.label("g_5").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).b(0xC9, 0xA6).br(0xF0, "z_o2")
+        k.b(0xC9, 0xA7).br(0xF0, "g5_s").b(0xA9, 0xA7).abs(0x9D, MARK).br(0xD0, "z_o2")
+        k.label("g5_s").b(0xA9, 0x20).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o2")
+        return k
+    from lol_newups import best_in
+    from lol_af import place
+    nk = len(build_kz(0x8000).bytes())
+    kz_at = best_in(rom, 3, nk, 0xB300, 0xBE00)
+    place(rom, 3, kz_at, build_kz(kz_at).bytes())
+    KZ = kz_at
+    import lol_v3core as V
 
     def build(org):
         a = Asm(org)
@@ -230,14 +304,21 @@ def gibdo_code(rom):
         a.abs(0xAD, UPG).br(0x30, "s_s").b(0xA0, 0x03)
         a.label("s_s").b(0x84, 0x01, 0xA2, LN - 1)
         a.label("s_pl").b(0x98, 0x09, LPAL & 0xFC).abs(0x9D, PALT + LF).b(0xCA).br(0x10, "s_pl")
+        # (owner 2026-12-01) leveled Keese: the blue keese's frames in palette 3 (the level's); leveled Zols red (2)
+        a.b(0xA0, KPAL & 3).b(0xA5, 0x10).br(0xF0, "k_s").abs(0xAD, HVE).b(0xC9, KLV).br(0x90, "k_s").b(0xA0, 0x03)
+        a.label("k_s").b(0x98, 0x09, KPAL & 0xFC).abs(0x8D, PALT + KF).abs(0x8D, PALT + KF + 1)
+        a.b(0xA0, ZPAL & 3).b(0xA5, 0x10).br(0xF0, "z_s").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_s").b(0xA0, 0x02)
+        a.label("z_s").b(0x98, 0x09, ZPAL & 0xFC).abs(0x8D, PALT + ZF).abs(0x8D, PALT + ZF + 1)
         # a new room: the like likes' marks cleared
         a.b(0xA5, 0xEB).abs(0xCD, LASTROOM).br(0xF0, "g_0").abs(0x8D, LASTROOM).b(0xA9, 0x00, 0xA2, 0x0B)
         a.label("m_cl").abs(0x9D, MARK).b(0xCA).br(0xD0, "m_cl").abs(0x8D, PRIME)
         a.label("g_0").b(0xA5, 0x10).br(0xD0, "g_1").abs(0x4C, "g_x")
         a.label("g_1").b(0xA2, 0x01)
         a.label("g_l").abs(0xBD, 0x034F).b(0xC9, GIBDO).br(0xF0, "g_gb").b(0xC9, LIKELIKE).br(0xF0, "g_ll")
-        a.b(0xC9, 0x60).br(0xD0, "g_nj").abs(0xBD, MARK).b(0xC9, 0xA5).br(0xF0, "g_xp")
-        a.label("g_nj").abs(0x4C, "g_n")
+        a.b(0xC9, 0x60).br(0xD0, "g_kz").abs(0xBD, MARK).b(0xC9, 0xA5).br(0xF0, "g_xp")
+        # (owner 2026-12-01) the rest - leveled Keese, Zols and Gels, a keese's death, other kinds' marks - in bank 6
+        a.label("g_kz").b(*V.far(3, KZ)).abs(0x4C, "g_n")
+        a.label("g_nj").b(0xA9, 0x00).abs(0x9D, MARK).abs(0x4C, "g_n")           # (another kind: its mark cleared)
         a.label("g_xp")
         # a Sword-Eater that died of its wounds: 14 XP, the like like's 8 given already (each less the containers)
         a.b(0xA9, 0x00).abs(0x9D, MARK).abs(0xAD, 0x066F).b(0x4A, 0x4A, 0x4A, 0x4A, 0x18, 0x69, 0x01, 0x85, 0x02)
