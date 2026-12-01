@@ -391,7 +391,15 @@ def caves(rom, notes):
 
     def bwares(o):
         a = Asm(o)
-        a.label("w").b(0xA5, 0x10).br(0xD0, "w_r").b(0xA2, n - 1)
+        if lol_island.SALE:
+            # (the triforce sale) the take-any's third ware shows no price and costs nothing, unless the island's
+            # fill below sets them; nothing on sale this visit
+            t2 = 3 * (TAKE_ANY - 0x10) + 2
+            a.label("w").abs(0xAD, CAVE_WARES + t2).b(0x29, 0x7F).abs(0x8D, CAVE_WARES + t2)
+            a.b(0xA9, 0x00).abs(0x8D, CAVE_PRICES + t2).abs(0x8D, lol_island.SALE_N)
+            a.b(0xA5, 0x10).br(0xD0, "w_r").b(0xA2, n - 1)
+        else:
+            a.label("w").b(0xA5, 0x10).br(0xD0, "w_r").b(0xA2, n - 1)
         a.label("w_l").b(0xA5, 0xEB).abs(0xDD, "rm").br(0xF0, "w_f").b(0xCA).br(0x10, "w_l")
         a.label("w_r").b(0x60)
         a.label("w_f").abs(0xBD, "opt").b(0xC9, THORN_C).br(0xF0, "w_th").b(0xC9, SHOP_C).br(0xF0, "w_sh")
@@ -445,6 +453,18 @@ def caves(rom, notes):
             import lol_fixed
             a.label("w_is").b(0xA2, ta, 0xA0, 0x00)
             for k, (addr, least, item) in enumerate(((0x0659, 2, 0x09), (0x0662, 2, 0x13), (0x0664, 1, 0x0B))):
+                if k == 2 and lol_island.SALE:
+                    # (owner 2026-12-01) the triforce for sale: min(the seed's pieces, the ones Link lacks), 50 a
+                    # piece, its price shown (the ware's $80: the price row); none lacking: the magic key's place
+                    a.b(0x98, 0x48).abs(0xAD, 0x0671).b(0x49, 0xFF, 0xA0, 0x00)        # (Y kept: the queue's place)
+                    a.label("ts_c").b(0x0A).br(0x90, "ts_n").b(0xC8)
+                    a.label("ts_n").b(0xC9, 0x00).br(0xD0, "ts_c").b(0xC0, lol_island.SALE + 1).br(0x90, "ts_k")
+                    a.b(0xA0, lol_island.SALE)
+                    a.label("ts_k").abs(0x8C, lol_island.SALE_N).b(0xC0, 0x00).br(0xF0, "ts_no")
+                    a.abs(0xB9, "ts_pr").abs(0x9D, CAVE_PRICES)
+                    a.abs(0xBD, CAVE_WARES).b(0x09, 0x80).abs(0x9D, CAVE_WARES)
+                    a.b(0x68, 0xA9, 0x1B).br(0xD0, f"is_p{k}")
+                    a.label("ts_no").b(0x68, 0xA8)
                 a.abs(0xAD, addr).b(0xC9, least).br(0xB0, f"is_h{k}")
                 if item == 0x13:                       # (Zombie Link: no ring for him)
                     a.abs(0xAD, zl[0]).b(0x29, zl[1]).br(0xD0, f"is_h{k}")
@@ -468,9 +488,24 @@ def caves(rom, notes):
             a.label("is_q3").b(0xC0, 0x03).br(0xD0, "is_q4").b(0xC8)
             a.abs(0xAD, 0x067C).b(0xC9, 20).br(0xB0, "is_q4").b(0xA9, 0x24, 0x60)          # bomb upgrade
             a.label("is_q4").b(0xA9, 0x20, 0x60)                                            # red potion
+            if lol_island.SALE:
+                a.label("ts_pr").b(*[lol_island.SALE_PRICE * k for k in (0, 1, 2, 3)])
         # the take: in a special's cave, its bit (and its picture now: the owned ones reloaded). X kept.
         import lol_pictures as PIC
-        a.label("take").b(0xA5, 0x10).br(0xD0, "t_x").b(0x8A, 0x48, 0xA2, n - 1)
+        if lol_island.SALE:
+            # (owner 2026-12-01) the triforce bought (its price paid by the game): SALE_N pieces Link lacks, from a
+            # random place in the eight (the frame counter); A the item, X kept
+            a.label("take").b(0xC9, 0x1B).br(0xD0, "tk_go").b(0xA5, 0x10).br(0xD0, "tk_go")
+            a.b(0xA5, 0xEB, 0xC9, lol_island.CAVE_ROOM).br(0xD0, "tk_go").abs(0xAD, lol_island.SALE_N).br(0xF0, "tk_go")
+            a.b(0x8A, 0x48, 0xA5, 0x15, 0x29, 0x07, 0xAA)
+            a.label("tk_l").abs(0xBD, "tk_m").abs(0x2D, 0x0671).br(0xD0, "tk_n")
+            a.abs(0xBD, "tk_m").abs(0x0D, 0x0671).abs(0x8D, 0x0671).abs(0xCE, lol_island.SALE_N).br(0xF0, "tk_d")
+            a.label("tk_n").b(0xE8, 0x8A, 0x29, 0x07, 0xAA).abs(0xAD, 0x0671).b(0xC9, 0xFF).br(0xD0, "tk_l")
+            a.label("tk_d").b(0xA9, 0x00).abs(0x8D, lol_island.SALE_N).b(0x68, 0xAA, 0x60)
+            a.label("tk_m").b(0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80)
+            a.label("tk_go").b(0xA5, 0x10).br(0xD0, "t_x").b(0x8A, 0x48, 0xA2, n - 1)
+        else:
+            a.label("take").b(0xA5, 0x10).br(0xD0, "t_x").b(0x8A, 0x48, 0xA2, n - 1)
         a.label("t_l").b(0xA5, 0xEB).abs(0xDD, "rm").br(0xF0, "t_f").b(0xCA).br(0x10, "t_l").br(0x30, "t_r")
         a.label("t_f").abs(0xBD, "opt").b(0xC9, THORN_C).br(0xD0, "t_r").abs(0xBD, "sel").br(0xD0, "t_s")
         a.abs(0xAD, THORN[0]).b(0x09, THORN[1]).abs(0x8D, THORN[0]).br(0xD0, "t_p")
@@ -497,6 +532,12 @@ def caves(rom, notes):
     assert rom[t1] == 0x20
     old_take = rom[t1 + 1] | rom[t1 + 2] << 8
 
+    if lol_island.SALE:
+        # (owner 2026-12-01) the take-any caves charge their prices (bank 1's cave persons' flags, $85A2: take-any's
+        # $60 -> $E0, the pay bit): every take-any price is 0 but the island's triforce (lol_island.SALE)
+        pa = BANK(1) + 0x85A2 + (TAKE_ANY - 0x10) - 0x8000
+        assert rom[pa] == 0x60, hex(rom[pa])
+        rom[pa] = 0xE0
     def bstub(o):
         a = Asm(o)
         a.label("fill").abs(0x20, old_fill).b(0x48).b(*V.far(3, W["w"])).b(0x68, 0x38, 0x60)   # (A $0350, C set)

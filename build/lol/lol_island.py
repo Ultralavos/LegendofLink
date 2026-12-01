@@ -133,11 +133,31 @@ elif KIND == "f14":
     EXIT = (7, 6)
 
 
+def _sale():
+    """(Owner 2026-12-01) 1 in 5 of the seeds with a secret: a triforce for sale in its cave, in the magic key's place;
+    the seed rolls 1-3 pieces (50 rupees each, prorated to the pieces Link doesn't have). 0: none.
+    LOL_TRISALE=n forces n (tests)."""
+    import lol_fixed
+    if not ACTIVE or not lol_fixed.FIXED:
+        return 0
+    f = os.environ.get("LOL_TRISALE")
+    if f is not None:
+        return int(f)
+    r = lol_fixed._rng("triforce sale")
+    return r.randint(1, 3) if r.randrange(5) == 0 else 0
+
+
+SALE = _sale()
+SALE_N = 0x0141                         # (stack page, unused) the pieces this visit sells (0: none)
+SALE_PRICE = 50
+
+
 def describe():
     if not ACTIVE:
         return "shrine secret: none this seed"
     n = lambda s: "ABCDEFGH"[s // 16] + str(s % 16 + 1)
-    return f"shrine secret: {KIND} ({n(CAVE_ROOM)} {STAIRS}, after the four shrine prizes)"
+    return f"shrine secret: {KIND} ({n(CAVE_ROOM)} {STAIRS}, after the four shrine prizes)" + \
+        (f"; a triforce for sale: {SALE} pieces" if SALE else "")
 
 
 def quote_index():

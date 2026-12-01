@@ -109,3 +109,5 @@ The rest of the upgrades (owner 2026-11-28, drafted by Claude; [1.0]: seeded gam
 72. The heavy bracelet moves rocks too heavy for others   [about the upgrade heavy bracelet] [1.0]
 73. The song of discovery finds places others miss   [about the upgrade song of discovery] [1.0]
 74. Have you ever tried poisoning the meat   [about the upgrade poison bait] [1.0]
+75. A magic dampener dulls every Wizzrobe spell   [about the upgrade magic dampener] [1.0]
+76. Hit an explosive tunic and stand back   [about the upgrade explosive tunic] [1.0]

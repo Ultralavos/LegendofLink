@@ -132,6 +132,15 @@ import lol_fixed as _lf
 if _lf.FIXED:                           # (owner 2026-12-01, seeded) the Ganon Boomerang needs a boomerang, as the
     _g = next(k for k, r in enumerate(ROWS) if r[0] == "ganon boomerang")   # Healerang does
     ROWS[_g] = ROWS[_g][:5] + ([("anynz", BOOMERANG, MAGIC_BOOMERANG)],) + ROWS[_g][6:]
+    # (owner 2026-12-01, seeded) Magic Dampener (175, tier 3): Wizzrobes' magic does 1/4 heart; no sword beams, the wand
+    # stabs only; never with beams or the boomstick (both ways). Explosive Tunic (150, tier 3): a projectile that
+    # hurts Link sets off a bomb blast on him, once every 5 seconds (lol_alpha)
+    _r = {r[0]: k for k, r in enumerate(ROWS)}
+    for _n in ("beams", "boomstick"):
+        ROWS[_r[_n]] = ROWS[_r[_n]][:5] + (ROWS[_r[_n]][5] + [("notowned", "magic dampener")],) + ROWS[_r[_n]][6:]
+    ROWS += [("magic dampener",  (EXTRA, 0x40), 175, 2, 13, [("notowned", "beams"), ("notowned", "boomstick")],
+              "_magic_dampener", {}, 0x1A),
+             ("explosive tunic", (EXTRA, 0x80), 150, 2, 13, [], "_explosive_tunic", {}, 0x1A)]
 THORN = (UP6, 0x80)                     # (owner 2026-11-25) the Thorn Bracelet (lol_heavy)
 SLEEP = (EXTRA, 0x02)                   # (owner 2026-11-25) the Song of Sleep (lol_discovery)
 N_UP = len(ROWS)
@@ -202,6 +211,8 @@ TIERS = _lines()
 
 
 def in_pool(name):
+    if not any(r[NAME] == name for r in ROWS):          # (an upgrade only seeded games have)
+        return False
     return index(name) in POOL
 
 

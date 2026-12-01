@@ -35,6 +35,7 @@ PALT = 0x76DF                           # WRAM: the sprite frames' palettes (ban
 MOBLIN_FRAMES, OCTOROK_FRAMES = 23, 27  # from 27 (both octorok speeds share them)
 OCTOROK_PAL = (0x02, 0x82, 0x02, 0x02, 0x82, 0x02)   # (vanilla: palette 2; bit 7 the vertical flip)
 DMG = 0x7A4A                            # WRAM: ObjTypeToDamagePoints
+TCOOL, TCOOL_TICKS = 0x0140, 150        # (owner 2026-12-01) the Explosive Tunic's wait (stack page, unused): 150 x 2 frames
 LI = 0x6B7E                             # LevelInfo: palettes from +3
 TUNIC, PAL1, PAL3 = LI + 3 + 16 + 1, LI + 3 + 20 + 1, LI + 3 + 28 + 1
 T1, T2, T3, FLAG = 0x01A1, 0x01A2, 0x01A3, 0x01A4   # (stack page, unused); FLAG: the frame last queued
@@ -150,8 +151,16 @@ def apply(rom: bytearray, notes: list) -> None:
     # HarmLink's start (lol_upgrades' critter crusher, WRAM: its JMP $7E26 when it lets the harm through): a Goriya
     # Charger's boomerang ($5C, its owner's slot in $042C) stuns Link instead (no harm, no flashing); the first one
     # while no charge runs sets that goriya's charge going
+    import lol_fixed as _fxh, lol_uptable as _UTh
+    DAMP = _UTh.bit("magic dampener") if _fxh.FIXED else None
+    XTUN = _UTh.bit("explosive tunic") if _fxh.FIXED else None
+
     def harm(o):
         g = Asm(o)
+        if DAMP:
+            # (owner 2026-12-01) Magic Dampener: the Wizzrobes' magic ($59 / $5A) does 1/4 heart ($40; else 4)
+            g.b(0xA0, 0x04).abs(0xAD, DAMP[0]).b(0x29, DAMP[1]).br(0xF0, "md_s").b(0xA0, 0x40)
+            g.label("md_s").abs(0x8C, DMG + 0x59).abs(0x8C, DMG + 0x5A)
         g.abs(0xEC, CSLOT).br(0xD0, "h_0").abs(0xAD, CTIME).br(0xF0, "h_0").b(0xA9, 0x01).abs(0x8D, CTIME)
         g.label("h_0")                                                  # (the charger touched Link: its charge ends)
         g.abs(0xBD, 0x034F).b(0xC9, 0x5C).br(0xD0, "h_o").abs(0xBC, 0x042C).abs(0xB9, 0x034F).b(0xC9, 0x05)
@@ -163,7 +172,19 @@ def apply(rom: bytearray, notes: list) -> None:
         g.label("h_k").b(0x38, 0x60)                                    # (C set: no harm)
         # (owner 2026-11-25) the Thorn Bracelet: a monster's touch (not a shot) costs it what Link loses (rings
         # halving), rounded up to whole hearts, $10 a heart (THD; the common stub makes the hit)
-        g.label("h_o").b(0xA9, 0x00).abs(0x8D, THD).abs(0xAD, THORN[0]).b(0x29, THORN[1]).br(0xF0, "t_x")
+        g.label("h_o")
+        if XTUN:
+            # (owner 2026-12-01) Explosive Tunic: a shot ($53 and up) or a red bomb's blast ($29) that harms Link sets
+            # off one of his own bombs on him at once (a free bomb slot, $10 / $11; none free: no blast), then not
+            # again for 5 seconds (TCOOL, counted down every other frame by lol_upgrades' frame hook)
+            g.abs(0xAD, XTUN[0]).b(0x29, XTUN[1]).br(0xF0, "et_x").abs(0xAD, TCOOL).br(0xD0, "et_x")
+            g.abs(0xBD, 0x034F).b(0xC9, 0x29).br(0xF0, "et_go").b(0xC9, 0x53).br(0x90, "et_x")
+            g.label("et_go").b(0x8A, 0x48, 0xA2, 0x10, 0xB5, 0xAC).br(0xF0, "et_s").b(0xE8, 0xB5, 0xAC).br(0xD0, "et_n")
+            g.label("et_s").b(0xA9, 0x12, 0x95, 0xAC, 0xA9, 0x01, 0x95, 0x28, 0xA5, 0x70, 0x95, 0x70, 0xA5, 0x84, 0x95, 0x84)
+            g.b(0xA9, TCOOL_TICKS).abs(0x8D, TCOOL)
+            g.label("et_n").b(0x68, 0xAA)
+            g.label("et_x")
+        g.b(0xA9, 0x00).abs(0x8D, THD).abs(0xAD, THORN[0]).b(0x29, THORN[1]).br(0xF0, "t_x")
         g.abs(0xBC, 0x034F).b(0xC0, 0x53).br(0xB0, "t_x").abs(0xB9, DMG).b(0x48, 0x29, 0x0F, 0x85, 0x0D)
         g.b(0x68, 0x29, 0xF0, 0x85, 0x0E).abs(0xAC, 0x0662).br(0xF0, "t_n")
         g.label("t_h").b(0x46, 0x0D, 0x66, 0x0E, 0x88).br(0xD0, "t_h")

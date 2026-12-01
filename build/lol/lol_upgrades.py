@@ -215,6 +215,10 @@ def apply(rom: bytearray, notes: list) -> None:
         import lol_enemies2 as E2                                          # a Goriya Charger's stun: no input
         a.abs(0xAD, E2.STUN).br(0xF0, "f5").abs(0xCE, E2.STUN).b(0xA9, 0x00, 0x85, 0xF8, 0x85, 0xFA).abs(0x8D, 0x03F8)   # (+ $EC5B's copy)
         a.label("f5")
+        import lol_fixed as _fxt
+        if _fxt.FIXED:                                                      # (the Explosive Tunic's wait: every
+            a.abs(0xAD, E2.TCOOL).br(0xF0, "f6").b(0xA5, 0x15, 0x4A).br(0x90, "f6").abs(0xCE, E2.TCOOL)   # other frame)
+        a.label("f6")
         import lol_discovery                                                # (lol_heavy's Song of Discovery)
         if DISC_FRAME[0] is None:
             DISC_FRAME[0] = lol_discovery.frame_code(rom) or 0

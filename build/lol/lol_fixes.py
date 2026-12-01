@@ -56,9 +56,59 @@ def _door_repairs(rom, notes):
     notes.append(f"door repairs: {charge} rupees, '{TOLL}'")
 
 
+def _dampener(rom, notes):
+    """(Owner 2026-12-01) the Magic Dampener's cost: no sword beams (not even at full health) and no wand shot.
+    (Its gain, the Wizzrobes' magic at 1/4 heart, is lol_enemies2's harm hook.)
+    - MakeSwordShot (bank 7 $F860-$F87C: the beams upgrade's check, then the full-health check) becomes a far call to
+      bank 3: C set makes the shot. The dampener: never; else the beams upgrade or ForceSwordShot, or full health.
+    - The wand's shot (bank 7 $F816, lol_rodsong's stub: the divining rod's stab only) goes to a bank 7 stub that also
+      stops it with the dampener."""
+    import lol_v3core as V
+    import lol_uptable as T
+    from lol_newups import put3
+    from lol_af import BANK
+    damp, rod = T.bit("magic dampener"), T.bit("divining rod")
+    o = V.b7(0xF860)
+    assert rom[o] == 0x20 and rom[o + 3:o + 5] == bytes([0xD0, 0x18]) and rom[o + 27:o + 29] == bytes([0x90, 0xD7]), \
+        rom[o:o + 29].hex()
+
+    def chk(org):
+        a = Asm(org)
+        a.label("chk").abs(0xAD, damp[0]).b(0x29, damp[1]).br(0xD0, "no")
+        a.abs(0xAD, 0x066B).b(0x29, 0x01).abs(0x0D, 0x0529).br(0xD0, "yes")            # (the beams upgrade, forced)
+        a.abs(0xAD, 0x066F).b(0x29, 0x0F, 0x85, 0x00).abs(0xAD, 0x066F).b(0x4A, 0x4A, 0x4A, 0x4A, 0xC5, 0x00)
+        a.br(0xD0, "no").abs(0xAD, 0x0670).b(0xC9, 0x80).br(0x90, "no")                  # (all hearts full)
+        a.label("yes").b(0x38, 0x60)
+        a.label("no").b(0x18, 0x60)
+        return a
+    c = put3(rom, 3, chk).labels["chk"]
+    new = V.far(3, c) + bytes([0xB0, 0xF87D - (0xF860 + 9), 0x60])          # BCS make / RTS (no shot)
+    rom[o:o + 29] = new + bytes([0xEA] * (29 - len(new)))
+    w = V.b7(0xF816)
+    assert rom[w] == 0x20 and rom[w + 3] == 0xEA, rom[w:w + 4].hex()
+
+    def wand(org):
+        a = Asm(org)
+        a.label("w").b(0xE0, 0x12).br(0xF0, "wd").b(0x68, 0x68).abs(0x4C, 0xF85A)    # (not the wand: the sword's)
+        a.label("wd").abs(0xAD, rod[0]).b(0x29, rod[1]).br(0xD0, "stop")
+        a.abs(0xAD, damp[0]).b(0x29, damp[1]).br(0xF0, "go")
+        a.label("stop").b(0x68, 0x68)
+        a.label("go").b(0x60)
+        return a
+    from lol_af import place
+    WAND_AT = 0xBF27                    # (bank 7 is full: the common area, free in banks 0-6, whichever is in)
+    code = wand(WAND_AT).bytes()
+    assert WAND_AT + len(code) <= 0xBF42, len(code)
+    for bank in range(7):
+        place(rom, bank, WAND_AT, code)
+    rom[w:w + 3] = bytes([0x20, WAND_AT & 0xFF, WAND_AT >> 8])
+    notes.append(f"magic dampener: the sword shot's check far-called (bank 3 ${c:04X}), the wand's (common ${WAND_AT:04X})")
+
+
 def apply(rom: bytearray, notes: list) -> None:
     import lol_fixed
     if not lol_fixed.FIXED:
         return
     _exit_screen(rom, notes)
     _door_repairs(rom, notes)
+    _dampener(rom, notes)

@@ -57,6 +57,14 @@ def apply(rom: bytearray, notes: list) -> None:
         halves.append([("data", b"".join(B.tile_bytes(["".join(".123"[tg[y0 + y][x0 + x]] for x in range(8))
                                                         for y in range(8)]) for y0 in (0, 8))) for x0 in (0, 8)])
     NP = N_UP + 2
+    import lol_fixed as _fxp
+    if _fxp.FIXED:
+        # (2026-12-01, bank 0 full) seeded: only the seed's pool's pictures are stored; an upgrade the seed never
+        # offers points at a pool one's (the same bytes, stored once)
+        keep = min(T0.POOL)
+        for k in range(N_UP):
+            if k not in T0.POOL:
+                halves[k] = halves[keep]
     assert all(len(h) == 2 for h in halves)
     w = Asm(B.POT_W)
     w.abs(0xB9, 0x78DC).b(0xC9, 0x40).br(0xD0, "st")

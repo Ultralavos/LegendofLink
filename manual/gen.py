@@ -12,7 +12,7 @@ ORDER = ['beams', 'boomstick', 'regen', 'skull ring', 'sword mastery', 'fairy bo
          'ganon visible', 'slow fireballs', 'key hoarder', 'unlimited candle', 'misers bow', 'refilling bag',
          'map master', 'spider bomber', 'bow of greed', 'holy fire', 'xp boost', 'ghost hunter', 'healerang',
          'shield breaker', 'membership card', 'poison bait', 'heart snubber', 'divining rod', 'song of chaos',
-         'zombie link', 'brain potion', 'x-ray glasses', 'boomerang mastery', 'bookworm', 'heavy bracelet', 'song of discovery']
+         'zombie link', 'brain potion', 'x-ray glasses', 'boomerang mastery', 'bookworm', 'heavy bracelet', 'song of discovery', 'magic dampener', 'explosive tunic']
 ICON = {k: f"img/up_{i:02d}.png" for i, k in enumerate(ORDER)}
 
 UP = {
@@ -20,7 +20,7 @@ UP = {
   ("ganon visible", "Ganon Visible", 25, "", "Ganon can no longer hide. He stays in plain sight for the whole fight."),
   ("song of chaos", "Song of Chaos", 25, "Recorder and at least one triforce piece",
    "Play the recorder on the overworld and the whirlwind always comes. It sets you down on a random safe screen."),
-  ("beams", "Sword Beams", 50, "A sword. Not with Heart Snubber", "Your sword shoots beams at any health, not only when your hearts are full."),
+  ("beams", "Sword Beams", 50, "A sword. Not with Heart Snubber or Magic Dampener", "Your sword shoots beams at any health, not only when your hearts are full."),
   ("skull ring", "Skull Ring", 50, "", "Bubbles can't touch you, so they can never take your sword away."),
   ("blue like likes", "Blue Like Likes", 50, "",
    "Like Likes turn blue and weaker. They drop bombs when beaten, and one that grabs you eats a bomb instead of your Magical Shield."),
@@ -49,7 +49,7 @@ UP = {
    "Lets you push certain heavy rocks on the overworld. What's behind them? Once you have it, a bracelet flashes on them (unseeded: they show grey)."),
   ("song of discovery", "Song of Discovery", 75, "Recorder",
    "Your recorder finds new places. Spots where it reveals something show a recorder once you have it."),
-  ("boomstick", "Boomstick", 100, "Wand. Not with Divining Rod", "The wand's shot ends in a bomb blast where it hits a wall or a monster."),
+  ("boomstick", "Boomstick", 100, "Wand. Not with Divining Rod or Magic Dampener", "The wand's shot ends in a bomb blast where it hits a wall or a monster."),
   ("sword mastery", "Sword Mastery", 100, "A sword. Not with Heart Snubber", "Your sword hits one step harder."),
   ("rupee speed", "Rupee Speed", 100, "", "The more rupees you carry, the faster Link walks."),
   ("statue jammer", "Statue Jammer", 100, "", "Dungeon statues stop firing at you."),
@@ -80,9 +80,13 @@ UP = {
    "Books teach twice as much: the red book adds 2 to every hit, the blue book 4. Until you own a book, a dungeon old man always offers the red book, and every shop sells it for 25 rupees."),
   ("x-ray glasses", "X-ray Glasses", 200, "",
    "In dungeons, walls you can bomb glow grey and walls you can walk through glow orange."),
+  ("explosive tunic", "Explosive Tunic", 150, "",
+   "When a shot or a bomb blast hurts you, a bomb blast goes off around you and hurts every nearby enemy that bombs can hurt. It can go off once every 5 seconds."),
+  ("magic dampener", "Magic Dampener", 175, "Not with Sword Beams or Boomstick",
+   "Wizzrobe magic only does a quarter of a heart. But your sword never shoots beams, and your wand only stabs."),
  ],
 }
-assert sum(len(v) for v in UP.values()) == 41 and {u[0] for v in UP.values() for u in v} == set(ORDER)
+assert sum(len(v) for v in UP.values()) == 43 and {u[0] for v in UP.values() for u in v} == set(ORDER)
 
 
 def up_rows(items):
