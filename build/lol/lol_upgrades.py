@@ -421,7 +421,7 @@ def apply(rom: bytearray, notes: list) -> None:
     place(rom, 4, INIT4, ca)
     # (bank 4's $BCA4-$BCFF: free in every bank, past the common item code; used here by bank 4 alone)
     gb = Asm(INIT4B)
-    gb.b(0xC9, 0x30).br(0xD0, "j_v").abs(0xAD, HVE).b(0xC9, __import__("lol_fixed").LV["hard"]).br(0x90, "j_r")
+    gb.b(0xC9, 0x30).br(0xD0, "j_v").abs(0xAD, HVE).b(0xC9, __import__("lol_fixed").LV["gibdo"]).br(0x90, "j_r")
     gb.b(0xA9, 0x28).abs(0x9D, 0x03BC).b(0xA9, 0x90).abs(0x4C, ga.labels["i_set"])
     # a vire ($12) once Link has 12 containers: 5 HP, red
     gb.label("j_v").b(0xC9, 0x12).br(0xD0, "j_w").abs(0xAD, HVE).b(0xC9, 0xB0).br(0x90, "j_r")

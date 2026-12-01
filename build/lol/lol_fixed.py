@@ -24,8 +24,8 @@ _CACHE = {}
 # Enemy level-ups: HeartValues' high nibble (containers - 1) as enemies see it (HVE; hard mode + 3). (Owner 2026-12-01,
 # seeded: stalfos / ropes / gibdos 6, red darknuts and red octoroks 8, Aquamentus and Pols Voice 12, red Wizzrobes 13,
 # Ganon's guards and the Fire Sage 14; unseeded as before.)
-LV = (dict(hard=0x50, brown=0x70, octorok=0x70, aqua=0xB0, pols=0xB0, bomber=0xC0, ganon=0xD0, patra=0xD0) if FIXED
-      else dict(hard=0x70, brown=0x80, octorok=0x90, aqua=0x90, pols=0x90, bomber=0xD0, ganon=0xF0, patra=0xE0))
+LV = (dict(hard=0x50, gibdo=0x70, brown=0x70, octorok=0x70, aqua=0xB0, pols=0xB0, bomber=0xC0, ganon=0xD0, patra=0xD0) if FIXED
+      else dict(hard=0x70, gibdo=0x70, brown=0x80, octorok=0x90, aqua=0x90, pols=0x90, bomber=0xD0, ganon=0xF0, patra=0xE0))
 
 
 def _rng(tag):

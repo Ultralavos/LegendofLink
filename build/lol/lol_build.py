@@ -51,6 +51,10 @@ XP_VALUES = {
 }
 XP_HARD = {0x2A: 10, 0x28: 11, 0x30: 11}       # stalfos, ropes and (red) gibdos once Link has 8 containers
 import lol_fixed as _lfx
+if _lfx.FIXED:                                 # (owner 2026-12-01, seeded) the new XP values
+    XP_VALUES[0x02] = 8                        # red lynel (blue stays 9)
+    XP_VALUES[0x0C] = 11                       # blue darknut
+    XP_HARD = {0x2A: 8, 0x28: 8, 0x30: 10}     # shooting stalfos, fast ropes, orange gibdos
 HARD_HEARTS = _lfx.LV["hard"]                  # HeartValues' high nibble = containers - 1: 8 containers (seeded: 6)
 TABLE_SIZE = 0x4B
 XP_EXT = 0xBC10                                # bank 4 free ($BC0D-$BC83): the value, with the 9 / 10 container enemies
@@ -58,6 +62,8 @@ XP_BROWN, XP_BLUE_AQUA = 14, BOSS | 20         # brown darknut (blue's 12 + 2), 
 XP_BLUE_POLS = 7 + 3                           # blue pols voice (lol_newups): the pols voice's 7 + 3
 XP_BLUE_MOBLIN = 10                            # red moblins at 8+ containers (lol_enemies2): blue, charging
 XP_BOMB_OCTOROK = 12                           # red octoroks at 10+ containers (lol_enemies2): Zora-colored, red bombs
+if _lfx.FIXED:                                 # (owner 2026-12-01, seeded)
+    XP_BROWN, XP_BLUE_POLS, XP_BOMB_OCTOROK = 12, 16, 11
 XP_CHARGER = 15                                # Goriya Charger: blue goriyas at 12+ containers (lol_enemies2)
 XP_BOMBER = 16                                 # Bomber Wizzrobe: red wizzrobes at 14+ containers (lol_wizzrobe)
 
@@ -86,9 +92,17 @@ def build_helper(cpu: int) -> bytes:
     ab(0xAD, 0x066F); b(0xC9, 0xF0); br(0x90, "lv"); abl(0x4C, "orig")   # sixteen containers: no more XP
     L("lv"); ab(0xAD, HVE)                        # (the containers enemies level up by: hard mode + 3)
     b(0xC9, HARD_HEARTS); br(0x90, "soft") # 8+ containers: stalfos and ropes are worth more
-    b(0xC0, 0x2A); br(0xD0, "nst"); b(0xA9, XP_HARD[0x2A]); br(0xD0, "calc")
-    L("nst"); b(0xC0, 0x28); br(0xD0, "nrp"); b(0xA9, XP_HARD[0x28]); br(0xD0, "calc")
-    L("nrp"); b(0xC0, 0x30); br(0xD0, "nwm"); b(0xA9, XP_HARD[0x30]); br(0xD0, "calc")
+    if _lfx.FIXED:
+        # (owner 2026-12-01, seeded) stalfos and ropes share a value; gibdos at their own level (the same bytes)
+        assert XP_HARD[0x2A] == XP_HARD[0x28]
+        b(0xC0, 0x2A); br(0xF0, "sr"); b(0xC0, 0x28); br(0xD0, "nrp")
+        L("sr"); b(0xA9, XP_HARD[0x2A]); br(0xD0, "calc")
+        L("nrp"); b(0xC0, 0x30); br(0xD0, "nwm"); b(0xC9, _lfx.LV["gibdo"]); br(0x90, "soft")
+        b(0xA9, XP_HARD[0x30]); br(0xD0, "calc")
+    else:
+        b(0xC0, 0x2A); br(0xD0, "nst"); b(0xA9, XP_HARD[0x2A]); br(0xD0, "calc")
+        L("nst"); b(0xC0, 0x28); br(0xD0, "nrp"); b(0xA9, XP_HARD[0x28]); br(0xD0, "calc")
+        L("nrp"); b(0xC0, 0x30); br(0xD0, "nwm"); b(0xA9, XP_HARD[0x30]); br(0xD0, "calc")
     L("nwm"); b(0xC0, 0x27); br(0xD0, "soft"); b(0xC9, 0xB0); br(0x90, "soft"); b(0xA9, 15); br(0xD0, "calc")   # red wallmaster (12)
     L("soft"); ab(0x20, XP_EXT)            # JSR ext: LDA table,Y (the value), or a brown darknut's / blue
                                            # Aquamentus' (lol_enemies2)
@@ -273,11 +287,13 @@ def main():
     ups = [(0x0B, LV["brown"], XP_BROWN), (0x3D, LV["aqua"], XP_BLUE_AQUA), (0x16, LV["pols"], XP_BLUE_POLS),
            (0x04, 0x70, XP_BLUE_MOBLIN), (0x07, LV["octorok"], XP_BOMB_OCTOROK), (0x08, LV["octorok"], XP_BOMB_OCTOROK),
            (0x05, 0xB0, XP_CHARGER), (0x24, LV["bomber"], XP_BOMBER)]
-    tail = 3 + 11 * len(ups)
+    special = b""                                        # (bank 4 is full: a blue goriya at 12 is worth the
+    tail = 3 + 11 * len(ups) + len(special)
     x += bytes([0xAD, HVE & 0xFF, HVE >> 8])
     for k, (t, at, v) in enumerate(ups):                 # CPY #t / BNE next / CMP #at / BCC table / LDA #v / RTS
         here = 3 + 11 * k
         x += bytes([0xC0, t, 0xD0, 0x07, 0xC9, at, 0x90, tail - (here + 8), 0xA9, v, 0x60])
+    x += special
     x += bytes([0xB9, tbl & 0xFF, tbl >> 8, 0x60])
     xo = BANK4 + XP_EXT - 0x8000
     assert all(v == 0xFF for v in rom[xo:xo + len(x)]) and XP_EXT + len(x) <= 0xBC80

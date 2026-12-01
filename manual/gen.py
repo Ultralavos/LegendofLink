@@ -223,8 +223,8 @@ P(f'''<section class="page"><h1 class="band">ENEMIES THAT GROW WITH YOU</h1>
 <p>Enemies watch Link's heart containers. When he reaches these, they change. In Hard mode they change 3 hearts sooner. His gear counts too: the <b>blue ring</b> and the <b>white sword</b> each make them change 1 heart sooner, the <b>red ring</b> and the <b>magical sword</b> 2.</p>
 <table class="grid lvl">
 <tr><th>Hearts</th><th>Enemies</th></tr>
-<tr><td>6</td><td>Gibdos, Ropes, Stalfos</td></tr>
-<tr><td>8</td><td>Red Moblins, Red Darknuts, Red Octoroks, Digdogger (3)</td></tr>
+<tr><td>6</td><td>Ropes, Stalfos</td></tr>
+<tr><td>8</td><td>Gibdos, Red Moblins, Red Darknuts, Red Octoroks, Digdogger (3)</td></tr>
 <tr><td>10</td><td>Dodongos, Digdogger (1)</td></tr>
 <tr><td>12</td><td>Blue Goriyas, Wallmasters, Vires, Pols Voice, Aquamentus, Gleeok</td></tr>
 <tr><td>13</td><td>Red Wizzrobes</td></tr>
