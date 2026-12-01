@@ -225,7 +225,8 @@ def apply(rom: bytearray, notes: list) -> None:
             a.b(*V.far(3, lol_fixes.bribe_code(rom)["bribe"]))
         a.label("f7")
         if _fxt.FIXED:                                                      # (owner 2026-12-01: orange Gibdos'
-            a.b(0xA5, 0x10).br(0xF0, "f8").b(*V.far(3, lol_fixes.gibdo_code(rom)["gfr"]))   # rush; in a level)
+            a.abs(0x20, lol_fixes.gibdo_code(rom)["gfr"])                     # rush, Jewelry Breakers,
+                                                                                #  Sword-Eaters; bank 0)
         a.label("f8")
         import lol_discovery                                                # (lol_heavy's Song of Discovery)
         if DISC_FRAME[0] is None:

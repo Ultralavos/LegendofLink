@@ -152,6 +152,8 @@ def apply(rom: bytearray, notes: list) -> None:
     # Charger's boomerang ($5C, its owner's slot in $042C) stuns Link instead (no harm, no flashing); the first one
     # while no charge runs sets that goriya's charge going
     import lol_fixed as _fxh, lol_uptable as _UTh
+    GIBDO_DMG = rom[BANK(1) + DMG + 0x30 + 0x3870 - 0x8000]           # (the gibdo's own damage, WRAM's table)
+    LL_DMG = rom[BANK(1) + DMG + 0x17 + 0x3870 - 0x8000]              # (the like like's)
     DAMP = _UTh.bit("magic dampener") if _fxh.FIXED else None
     XTUN = _UTh.bit("explosive tunic") if _fxh.FIXED else None
 
@@ -180,6 +182,41 @@ def apply(rom: bytearray, notes: list) -> None:
         # halving), rounded up to whole hearts, $10 a heart (THD; the common stub makes the hit)
         g.label("h_o")
         if XTUN:
+            # (owner 2026-12-01) Jewelry Breaker: an orange Gibdo rushing (q-speed lol_fixes.RUSH_SPEED) in a level that
+            # touches Link while he has the red ring (not the Heart Ring) explodes: 4 hearts (the red ring makes it 1),
+            # a bomb blast where it stood (4 to the monsters around), it dies for the room's count with no XP (its
+            # type, read by the death code's XP hook, set past the table first), and the ring breaks next frame
+            # (lol_fixes' gfr: the blue ring, Link's color). Any other harm: the gibdo's own damage again.
+            import lol_fixes as _FX, lol_hshrine as _HSh
+            g.b(0xA9, GIBDO_DMG).abs(0x8D, DMG + 0x30)
+            g.abs(0xBD, 0x034F).b(0xC9, 0x30).br(0xD0, "jb_x").b(0xA5, 0x10).br(0xF0, "jb_x")
+            g.abs(0xBD, 0x03BC).b(0xC9, _FX.RUSH_SPEED).br(0xD0, "jb_x").abs(0xAD, 0x0662).b(0xC9, 0x02).br(0xD0, "jb_x")
+            if _HSh.ACTIVE:
+                g.abs(0xAD, _HSh.A8_FLAG).b(0x29, 0x10).br(0xD0, "jb_x")
+            g.b(0xA9, 0x04).abs(0x8D, DMG + 0x30).abs(0x8D, DMG + _FX.NOXP_TYPE)   # (its new type's too)
+            g.abs(0xBD, 0x0405).b(0x09, 0x10).abs(0x9D, 0x0405).b(0xA9, _FX.NOXP_TYPE).abs(0x9D, 0x034F)
+            g.abs(0x8E, _FX.JSLOT)
+            g.abs(0xAD, _FX.BROKE).b(0x09, _FX.BROKE_RING).abs(0x8D, _FX.BROKE)
+            g.b(0xB5, 0x70, 0x85, 0x00, 0xB5, 0x84, 0x85, 0x01)
+            g.b(0x8A, 0x48, 0xA2, 0x10, 0xB5, 0xAC).br(0xF0, "jb_s").b(0xE8, 0xB5, 0xAC).br(0xD0, "jb_n")
+            g.label("jb_s").b(0xA9, 0x12, 0x95, 0xAC, 0xA9, 0x01, 0x95, 0x28, 0xA5, 0x00, 0x95, 0x70, 0xA5, 0x01, 0x95, 0x84)
+            g.label("jb_n").b(0x68, 0xAA)
+            g.label("jb_x")
+            # (owner 2026-12-01) Sword-Eater Like Like (the magical sword, not the blue like likes upgrade, in a level):
+            # the one that catches Link eats the sword (the white one now), never holds him, and explodes as above
+            # (4 hearts, a blast, a kill with no XP; drops: the Rope's, lol_fixes' gfr)
+            g.b(0xA9, LL_DMG).abs(0x8D, DMG + _FX.LIKELIKE)
+            g.abs(0xBD, 0x034F).b(0xC9, _FX.LIKELIKE).br(0xD0, "se_x").b(0xA5, 0x10).br(0xF0, "se_x")
+            g.abs(0xAD, 0x0657).b(0xC9, 0x03).br(0xD0, "se_x").abs(0xAD, 0x066B).br(0x30, "se_x")
+            g.b(0xA9, 0x04).abs(0x8D, DMG + _FX.LIKELIKE).abs(0x8D, DMG + _FX.NOXP_TYPE).b(0xA9, 0x02).abs(0x8D, 0x0657)
+            g.abs(0xBD, 0x0405).b(0x09, 0x10).abs(0x9D, 0x0405).b(0xA9, _FX.NOXP_TYPE).abs(0x9D, 0x034F)
+            g.b(0xA9, 0x00).abs(0x9D, 0x042C).b(0x8A, 0x09, 0x80).abs(0x8D, _FX.JSLOT)
+            g.abs(0xAD, _FX.BROKE).b(0x09, _FX.BROKE_SWORD).abs(0x8D, _FX.BROKE)
+            g.b(0xB5, 0x70, 0x85, 0x00, 0xB5, 0x84, 0x85, 0x01)
+            g.b(0x8A, 0x48, 0xA2, 0x10, 0xB5, 0xAC).br(0xF0, "se_s").b(0xE8, 0xB5, 0xAC).br(0xD0, "se_n")
+            g.label("se_s").b(0xA9, 0x12, 0x95, 0xAC, 0xA9, 0x01, 0x95, 0x28, 0xA5, 0x00, 0x95, 0x70, 0xA5, 0x01, 0x95, 0x84)
+            g.label("se_n").b(0x68, 0xAA)
+            g.label("se_x")
             # (owner 2026-12-01) Explosive Tunic: a shot ($53 and up) or a red bomb's blast ($29) that harms Link sets
             # off one of his own bombs on him at once (a free bomb slot, $10 / $11; none free: no blast), then not
             # again for 5 seconds (TCOOL, counted down every other frame by lol_upgrades' frame hook)
@@ -199,11 +236,18 @@ def apply(rom: bytearray, notes: list) -> None:
         g.label("t_ok").b(0x0A, 0x0A, 0x0A, 0x0A).abs(0x8D, THD)
         g.label("t_x").b(0x18, 0x60)
         return g
-    hat2 = free_in(rom, 2, len(harm(0x8000).bytes()))
-    place(rom, 2, hat2, harm(hat2).bytes())
+    if _fx.FIXED:                       # (2026-12-01: seeded, the hook grew - Dampener, Tunic, Jewelry Breakers,
+        from lol_newups import best_in  #  Sword-Eaters - and banks 2 and 3 are full: bank 6's free run)
+        n2 = len(harm(0x8000).bytes())
+        hbank, hat2 = 6, best_in(rom, 6, n2, 0x9D66, 0xA000)
+        place(rom, 6, hat2, harm(hat2).bytes())
+    else:
+        hbank = 2
+        hat2 = free_in(rom, 2, len(harm(0x8000).bytes()))
+        place(rom, 2, hat2, harm(hat2).bytes())
     # the common stub (banks 0-6: HarmLink runs from WRAM with any bank in): the far call, then harm or out
     HS = 0xBFC0
-    hs = Asm(HS).b(*V.far(2, hat2)).br(0x90, "n").b(0x68, 0x68, 0x60)
+    hs = Asm(HS).b(*V.far(hbank, hat2)).br(0x90, "n").b(0x68, 0x68, 0x60)
     hs.label("n").abs(0xAD, THD).br(0xF0, "j").b(0x85, 0x07, 0xA9, 0x01, 0x85, 0x09, 0xA0, 0x0D).abs(0x20, 0x7C16)
     hs.label("j").abs(0x4C, 0x7E26)                                   # (the thorns' hit first: a sword hit)
     assert HS + len(hs.bytes()) <= 0xBFE4, hex(HS + len(hs.bytes()))
@@ -444,7 +488,7 @@ _LATE = None
 
 def late(rom: bytearray, notes: list) -> None:
     """The Goriya Charger's code, placed once everything else is (lol_build, before the seed code)."""
-    if _LATE is None:
+    if _LATE is None or _fx.FIXED:     # (owner 2026-12-01: seeded, no Goriya Chargers for now: no code for them)
         return
     import lol_v3core as V
     from lol_newups import best_in, free_in

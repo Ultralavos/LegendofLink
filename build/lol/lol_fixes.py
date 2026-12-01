@@ -164,36 +164,113 @@ _CODE = {}
 
 GIBDO, RUSH_SPEED, GIBDO_SPEED = 0x30, 0x70, 0x28   # (owner 2026-12-01) the rope's charge ($60) one step faster
 RUSH_DIR = 0x03F8                       # per slot: the direction a rush started in (the rope's own use of it)
+JSLOT = 0x0142                          # (stack page, unused) a Jewelry Breaker's slot just blown (0: none; $80: a
+                                        # Sword-Eater's)
+LIKELIKE, SE_HP, LL_SPEED, LL_RUSH = 0x17, 0xF0, 0x20, 0x60   # Sword-Eaters: 15 health, the Rope's speeds
+XP_SE, XP_LL = 14, 8
+BROKE, BROKE_RING, BROKE_SWORD = 0x607C, 0x40, 0x80   # (owner 2026-12-01: saved; lol_odds' STORE + 18,
+# whose low 6 bits are lol_upgrades' cave ranks) a Jewelry Breaker broke the red ring / a Sword-Eater ate the magical
+# sword: from then on only old men and shops give it back, after everything else on their line (lol_odds' engine)
+MARK, LASTROOM = 0x0150, 0x015C         # (the decoder's scratch, unused in play) per slot: a Sword-Eater set up
+NOXP_TYPE = 0x4E                        # past lol_build's XP table: no XP; not one the death code skips counting
 
 
 def gibdo_code(rom):
-    """(Owner 2026-12-01) Orange Gibdos rush like Ropes, one step faster: every frame in a level (lol_upgrades' frame
-    hook), each leveled Gibdo that isn't rushing and is lined up with Link (within 8 px) turns to him and runs at
-    RUSH_SPEED; the rush ends when its direction changes (a wall, or the walker's own turn), back to its speed."""
+    """(Owner 2026-12-01) every frame (lol_upgrades' frame hook), bank 3:
+    - orange Gibdos (leveled, in a level) rush like Ropes, one step faster: lined up with Link (within 8 px) one
+      turns to him and runs at RUSH_SPEED until its direction changes (a wall, or the walker's own turn);
+    - Jewelry Breakers: with the red ring (not the Heart Ring) the gibdos' frame is drawn with palette 3 (the
+      level's), and a rushing one that touches Link explodes (lol_enemies2's harm hook); here, the frame after, his
+      ring turns blue (and his color) and its drops are a gibdo's;
+    - Sword-Eater Like Likes: with the magical sword (not the blue like likes upgrade), in a level: palette 3, 15
+      health (set the first frame each is seen in a room: MARK), the Rope's rush ($60), 14 XP (the difference added
+      when one dies of its wounds); one that catches Link eats the sword and explodes (the harm hook; drops: the
+      Rope's)."""
     if "gfr" in _CODE:
         return _CODE["gfr"]
     import lol_fixed
     from lol_newups import put3
     HVE = 0x016F
+    from lol_af import BANK
+    import lol_hshrine as _HS
+    PALT = 0x76DF                                       # WRAM: the frames' palettes
+    w1 = lambda c: rom[BANK(1) + c + 0x3870 - 0x8000]
+    GF = w1(0x7594 + GIBDO + 1)
+    assert w1(0x7594 + GIBDO + 2) == GF + 1, "one gibdo frame"
+    PAL0 = w1(PALT + GF)
+    LF, LN = w1(0x7594 + LIKELIKE + 1), w1(0x7594 + LIKELIKE + 2) - w1(0x7594 + LIKELIKE + 1)
+    LPAL = w1(PALT + LF)
+    assert all(w1(PALT + LF + k) == LPAL for k in range(LN)), "like like frames: one palette"
+    UPG = 0x066B                                        # the blue like likes upgrade: UPGRADES $80
 
     def build(org):
         a = Asm(org)
-        a.label("gfr").abs(0xAD, HVE).b(0xC9, lol_fixed.LV["gibdo"]).br(0x90, "g_x").b(0xA2, 0x01)
-        a.label("g_l").abs(0xBD, 0x034F).b(0xC9, GIBDO).br(0xD0, "g_n")
-        a.abs(0xBD, 0x03BC).b(0xC9, RUSH_SPEED).br(0xD0, "g_w")
+        a.label("gfr").b(0x8A, 0x48, 0x98, 0x48).abs(0xAD, JSLOT).br(0xF0, "j_p")   # (X, Y kept)
+        a.br(0x10, "j_g").b(0x29, 0x7F, 0xAA, 0xA9, 0x28).abs(0x9D, 0x0412)          # a Sword-Eater: the Rope's drops
+        a.b(0xA9, 0x00).abs(0x9D, MARK).abs(0x8D, JSLOT).br(0xF0, "j_p")
+        a.label("j_g").b(0xAA).b(0xA9, 0x30).abs(0x9D, 0x0412)                         # a Jewelry Breaker: a gibdo's
+        a.b(0xA9, 0x00).abs(0x8D, JSLOT).abs(0xAD, 0x0662).b(0xC9, 0x02).br(0xD0, "j_p")
+        a.b(0xA9, 0x01).abs(0x8D, 0x0662).b(0xA8).abs(0xB9, 0x7325).b(0x48).b(0xA6, 0x16).abs(0xBC, 0xEA0E)
+        a.b(0x68).abs(0x99, 0x6804).abs(0x8D, 0x6B92).b(0x85, 0x00)
+        a.abs(0xAC, 0x0301)                                                # ($3F11 in the tile buffer, as lol_hshrine)
+        a.b(0xA9, 0x3F).abs(0x99, 0x0302).b(0xA9, 0x11).abs(0x99, 0x0303).b(0xA9, 0x01).abs(0x99, 0x0304)
+        a.b(0xA5, 0x00).abs(0x99, 0x0305).b(0xA9, 0xFF).abs(0x99, 0x0306)
+        a.b(0x98, 0x18, 0x69, 0x04).abs(0x8D, 0x0301)
+        # Jewelry Breakers' palette ($00: 3 or the gibdo's own; FAR keeps $00 / $01)
+        a.label("j_p").b(0xA0, PAL0 & 3).b(0xA5, 0x10).br(0xF0, "j_s").abs(0xAD, HVE).b(0xC9, lol_fixed.LV["gibdo"])
+        a.br(0x90, "j_s").abs(0xAD, 0x0662).b(0xC9, 0x02).br(0xD0, "j_s")
+        if _HS.ACTIVE:
+            a.abs(0xAD, _HS.A8_FLAG).b(0x29, 0x10).br(0xD0, "j_s")
+        a.b(0xA0, 0x03)
+        a.label("j_s").b(0x84, 0x00, 0x98).b(0x09, PAL0 & 0xFC).abs(0x8D, PALT + GF)
+        # Sword-Eaters' palette ($01: 3 or the like like's own)
+        a.b(0xA0, LPAL & 3).b(0xA5, 0x10).br(0xF0, "s_s").abs(0xAD, 0x0657).b(0xC9, 0x03).br(0xD0, "s_s")
+        a.abs(0xAD, UPG).br(0x30, "s_s").b(0xA0, 0x03)
+        a.label("s_s").b(0x84, 0x01, 0xA2, LN - 1)
+        a.label("s_pl").b(0x98, 0x09, LPAL & 0xFC).abs(0x9D, PALT + LF).b(0xCA).br(0x10, "s_pl")
+        # a new room: the like likes' marks cleared
+        a.b(0xA5, 0xEB).abs(0xCD, LASTROOM).br(0xF0, "g_0").abs(0x8D, LASTROOM).b(0xA9, 0x00, 0xA2, 0x0B)
+        a.label("m_cl").abs(0x9D, MARK).b(0xCA).br(0xD0, "m_cl")
+        a.label("g_0").b(0xA5, 0x10).br(0xD0, "g_1").abs(0x4C, "g_x")
+        a.label("g_1").b(0xA2, 0x01)
+        a.label("g_l").abs(0xBD, 0x034F).b(0xC9, GIBDO).br(0xF0, "g_gb").b(0xC9, LIKELIKE).br(0xF0, "g_ll")
+        a.b(0xC9, 0x60).br(0xD0, "g_nj").abs(0xBD, MARK).b(0xC9, 0xA5).br(0xF0, "g_xp")
+        a.label("g_nj").abs(0x4C, "g_n")
+        a.label("g_xp")
+        # a Sword-Eater that died of its wounds: 14 XP, the like like's 8 given already (each less the containers)
+        a.b(0xA9, 0x00).abs(0x9D, MARK).abs(0xAD, 0x066F).b(0x4A, 0x4A, 0x4A, 0x4A, 0x18, 0x69, 0x01, 0x85, 0x02)
+        a.b(0xA9, XP_SE).b(0x38, 0xE5, 0x02).br(0xB0, "x_1").b(0xA9, 0x00)
+        a.label("x_1").b(0x85, 0x03, 0xA9, XP_LL).b(0x38, 0xE5, 0x02).br(0xB0, "x_2").b(0xA9, 0x00)
+        a.label("x_2").b(0x85, 0x02, 0xA5, 0x03, 0x38, 0xE5, 0x02, 0x18).abs(0x6D, 0x0677).abs(0x8D, 0x0677)
+        a.abs(0x4C, "g_n")
+        # an orange gibdo (leveled): its palette bit, then the rush
+        a.label("g_gb").abs(0xAD, HVE).b(0xC9, lol_fixed.LV["gibdo"]).br(0x90, "g_nj")
+        a.abs(0xBD, 0x04BF).b(0x09, 0x08).b(0xA4, 0x00, 0xC0, 0x03).br(0xD0, "g_bit").b(0x29, 0xF7)
+        a.label("g_bit").abs(0x9D, 0x04BF).b(0xA9, GIBDO_SPEED, 0x85, 0x02, 0xA9, RUSH_SPEED, 0x85, 0x03)
+        a.abs(0x4C, "rush")
+        # a like like: a Sword-Eater ($01 = 3) the first time seen in the room: 15 health; then the rush
+        a.label("g_ll").b(0xA5, 0x01, 0xC9, 0x03).br(0xD0, "g_nj").abs(0xBD, MARK).b(0xC9, 0xA5).br(0xF0, "g_lr")
+        a.abs(0xBD, 0x0485).br(0xF0, "g_lr")                                    # (not set up by the game yet)
+        a.b(0xA9, 0xA5).abs(0x9D, MARK).b(0xA9, SE_HP).abs(0x9D, 0x0485)
+        a.label("g_lr").abs(0xBD, 0x042C).br(0xD0, "g_n")                       # (holding Link: no rush)
+        a.b(0xA9, LL_SPEED, 0x85, 0x02, 0xA9, LL_RUSH, 0x85, 0x03)
+        # the rush ($02 its speed, $03 the rush's)
+        a.label("rush").abs(0xBD, 0x03BC).b(0xC5, 0x03).br(0xD0, "g_w")
         a.b(0xB5, 0x98).abs(0xDD, RUSH_DIR).br(0xF0, "g_n")                     # rushing: still its way
-        a.b(0xA9, GIBDO_SPEED).abs(0x9D, 0x03BC).br(0xD0, "g_n")                # turned: the rush ends
+        a.b(0xA5, 0x02).abs(0x9D, 0x03BC).br(0xD0, "g_n")                       # turned: the rush ends
         a.label("g_w").b(0xA5, 0x70, 0x38, 0xF5, 0x70).br(0xB0, "g_ax").b(0x49, 0xFF, 0x69, 0x01)
         a.label("g_ax").b(0xC9, 0x08).br(0xB0, "g_h")
         a.b(0xA0, 0x08, 0xA5, 0x84, 0xD5, 0x84).br(0x90, "g_go").b(0xA0, 0x04).br(0xD0, "g_go")   # up / down
         a.label("g_h").b(0xA5, 0x84, 0x38, 0xF5, 0x84).br(0xB0, "g_ay").b(0x49, 0xFF, 0x69, 0x01)
         a.label("g_ay").b(0xC9, 0x08).br(0xB0, "g_n")
         a.b(0xA0, 0x02, 0xA5, 0x70, 0xD5, 0x70).br(0x90, "g_go").b(0xA0, 0x01)                    # left / right
-        a.label("g_go").b(0x94, 0x98, 0x98).abs(0x9D, RUSH_DIR).b(0xA9, RUSH_SPEED).abs(0x9D, 0x03BC)
-        a.label("g_n").b(0xE8, 0xE0, 0x0C).br(0xD0, "g_l")
-        a.label("g_x").b(0x60)
+        a.label("g_go").b(0x94, 0x98, 0x98).abs(0x9D, RUSH_DIR).b(0xA5, 0x03).abs(0x9D, 0x03BC)
+        a.label("g_n").b(0xE8, 0xE0, 0x0C).br(0xF0, "g_x").abs(0x4C, "g_l")
+        a.label("g_x").b(0x68, 0xA8, 0x68, 0xAA, 0x60)
         return a
-    L = put3(rom, 3, build).labels
+    import lol_v3core as V                       # (bank 0, beside the frame hook: a plain JSR)
+    L = dict(V.put0(rom, build).labels)
+    L["_bank"] = 0
     _CODE["gfr"] = L
     return L
 
