@@ -203,11 +203,13 @@ def apply(rom: bytearray, notes: list) -> None:
             g.label("jb_n").b(0x68, 0xAA)
             g.label("jb_x")
             # (owner 2026-12-01) Sword-Eater Like Like (the magical sword, not the blue like likes upgrade, in a level):
-            # the one that catches Link eats the sword (the white one now), never holds him, and explodes as above
-            # (4 hearts, a blast, a kill with no XP; drops: the Rope's, lol_fixes' gfr)
+            # it catches and holds Link like any like like; when it would eat the magic shield it lets go instead
+            # (se_eat below: PRIME), and its touch the next frame eats the sword (the white one now) and explodes as
+            # above (4 hearts, a blast, a kill with no XP; drops: the Rope's, lol_fixes' gfr)
             g.b(0xA9, LL_DMG).abs(0x8D, DMG + _FX.LIKELIKE)
             g.abs(0xBD, 0x034F).b(0xC9, _FX.LIKELIKE).br(0xD0, "se_x").b(0xA5, 0x10).br(0xF0, "se_x")
             g.abs(0xAD, 0x0657).b(0xC9, 0x03).br(0xD0, "se_x").abs(0xAD, 0x066B).br(0x30, "se_x")
+            g.abs(0xEC, _FX.PRIME).br(0xD0, "se_x").b(0xA9, 0x00).abs(0x8D, _FX.PRIME)   # (held him first: lol_fixes)
             g.b(0xA9, 0x04).abs(0x8D, DMG + _FX.LIKELIKE).abs(0x8D, DMG + _FX.NOXP_TYPE).b(0xA9, 0x02).abs(0x8D, 0x0657)
             g.abs(0xBD, 0x0405).b(0x09, 0x10).abs(0x9D, 0x0405).b(0xA9, _FX.NOXP_TYPE).abs(0x9D, 0x034F)
             g.b(0xA9, 0x00).abs(0x9D, 0x042C).b(0x8A, 0x09, 0x80).abs(0x8D, _FX.JSLOT)
@@ -241,6 +243,23 @@ def apply(rom: bytearray, notes: list) -> None:
         n2 = len(harm(0x8000).bytes())
         hbank, hat2 = 6, best_in(rom, 6, n2, 0x9D66, 0xA000)
         place(rom, 6, hat2, harm(hat2).bytes())
+        # (owner 2026-12-01) the like like's shield bite (lol_upgrades' buildcap, bank 4, from $9D34: LDA #0 / STA
+        # $0676 / LDA #$C0 / STA $042C,X / RTS when its hold's count reaches $60): a Sword-Eater lets go of Link
+        # instead, primed to blow (PRIME)
+        import lol_fixes as _FX2
+        def se_eat(org):
+            s = Asm(org)
+            s.b(0xA5, 0x10).br(0xF0, "v").abs(0xAD, 0x0657).b(0xC9, 0x03).br(0xD0, "v").abs(0xAD, 0x066B).br(0x30, "v")
+            s.abs(0x8E, _FX2.PRIME).b(0xA9, 0x00).abs(0x9D, 0x042C).abs(0x8D, 0x0512).b(0x60)
+            s.label("v").b(0xA9, 0x00).abs(0x8D, 0x0676).b(0xA9, 0xC0).abs(0x9D, 0x042C).b(0x60)
+            return s
+        se_at = best_in(rom, 6, len(se_eat(0x8000).bytes()), 0x8000, 0xA000)
+        place(rom, 6, se_at, se_eat(se_at).bytes())
+        bite = bytes.fromhex("a9008d7606a9c09d2c0460")
+        b4 = rom[BANK(4):BANK(4) + 0x4000]
+        k = b4.find(bite)
+        assert k >= 0 and b4.find(bite, k + 1) < 0, k
+        rom[BANK(4) + k:BANK(4) + k + len(bite)] = V.far(6, se_at, 4) + bytes([0x60] + [0xEA] * 3)
     else:
         hbank = 2
         hat2 = free_in(rom, 2, len(harm(0x8000).bytes()))

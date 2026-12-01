@@ -1324,12 +1324,9 @@ def _l9_pick(a):
     # book: red, blue
     a.abs(0xAE, BOOK).b(0xE0, 0x02).br(0xB0, "l9_nx").abs(0xBD, "l9_bk").b(0x60)
     a.label("l9_c0").abs(0xAE, ARW).b(0xE0, 0x02).br(0xB0, "l9_nx").abs(0xBD, "l9_ar").b(0x60)       # arrows
-    import lol_fixes as FX              # (owner 2026-12-01: gear a monster broke: old men and shops only)
     a.label("l9_c1").abs(0xAD, zl[0]).b(0x29, zl[1]).br(0xD0, "l9_nx")                              # ring
-    a.abs(0xAD, FX.BROKE).b(0x29, FX.BROKE_RING).br(0xD0, "l9_nx")
     a.abs(0xAE, RING).b(0xE0, 0x02).br(0xB0, "l9_nx").abs(0xBD, "l9_rg").b(0x60)
     a.label("l9_c2").abs(0xAD, hs[0]).b(0x29, hs[1]).br(0xD0, "l9_nx")                              # sword
-    a.abs(0xAD, FX.BROKE).b(0x29, FX.BROKE_SWORD).br(0xD0, "l9_nx")
     a.abs(0xAD, 0x7FF7).br(0xF0, "l9_sw").abs(0xAD, MAXB).b(0xC9, 32).br(0xB0, "l9_nx").b(0xA9, 0x24, 0x60)
     a.label("l9_sw").abs(0xAE, SWORD).b(0xE0, 0x03).br(0xB0, "l9_nx").abs(0xBD, "l9_sd").b(0x60)
     a.label("l9_nx").abs(0xEE, T0).abs(0xCE, T0 + 1).br(0xD0, "l9_l")

@@ -171,7 +171,9 @@ XP_SE, XP_LL = 14, 8
 BROKE, BROKE_RING, BROKE_SWORD = 0x607C, 0x40, 0x80   # (owner 2026-12-01: saved; lol_odds' STORE + 18,
 # whose low 6 bits are lol_upgrades' cave ranks) a Jewelry Breaker broke the red ring / a Sword-Eater ate the magical
 # sword: from then on only old men and shops give it back, after everything else on their line (lol_odds' engine)
-MARK, LASTROOM = 0x0150, 0x015C         # (the decoder's scratch, unused in play) per slot: a Sword-Eater set up
+MARK, LASTROOM = 0x0150, 0x015C
+PRIME = 0x015D                          # (the decoder's scratch) a Sword-Eater done holding Link (its slot; 0 none):
+                                        # its touch next frame is the explosion (lol_enemies2's harm)         # (the decoder's scratch, unused in play) per slot: a Sword-Eater set up
 NOXP_TYPE = 0x4E                        # past lol_build's XP table: no XP; not one the death code skips counting
 
 
@@ -230,7 +232,7 @@ def gibdo_code(rom):
         a.label("s_pl").b(0x98, 0x09, LPAL & 0xFC).abs(0x9D, PALT + LF).b(0xCA).br(0x10, "s_pl")
         # a new room: the like likes' marks cleared
         a.b(0xA5, 0xEB).abs(0xCD, LASTROOM).br(0xF0, "g_0").abs(0x8D, LASTROOM).b(0xA9, 0x00, 0xA2, 0x0B)
-        a.label("m_cl").abs(0x9D, MARK).b(0xCA).br(0xD0, "m_cl")
+        a.label("m_cl").abs(0x9D, MARK).b(0xCA).br(0xD0, "m_cl").abs(0x8D, PRIME)
         a.label("g_0").b(0xA5, 0x10).br(0xD0, "g_1").abs(0x4C, "g_x")
         a.label("g_1").b(0xA2, 0x01)
         a.label("g_l").abs(0xBD, 0x034F).b(0xC9, GIBDO).br(0xF0, "g_gb").b(0xC9, LIKELIKE).br(0xF0, "g_ll")

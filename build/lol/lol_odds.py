@@ -244,16 +244,19 @@ def apply(rom: bytearray, notes: list) -> None:
     a.label("wl_nx").abs(0xEE, RR).abs(0x4C, "wl")
     a.label("pk_take").b(0x98).abs(0xAC, PK).abs(0x99, OUT).abs(0xEE, PK).abs(0xEE, NOK)
     a.abs(0x4C, "pk_lp")
-    if v10:                             # (owner 2026-12-01) the line ran out: old men and shops (not the shrines)
-        import lol_fixes as FX          # offer gear a monster broke at its bottom - the red ring, then the magical
-        names = [c[0] for c in LISTS[0][1]]     # sword (KEY: the next one to try, 0-1; 2 none left)
-        assert [c[0] for c in LISTS[2][1]] == names[:len(LISTS[2][1])]
-        a.label("eol").b(0xE0, 0x01).br(0xF0, "done")
+    if v10:                             # (owner 2026-12-01) the line ran out: old men, shrines A-D and shops offer
+        import lol_fixes as FX          # gear a monster broke at its bottom - the red ring, then the magical sword
+        # (KEY: the next one to try, 0-1; 2 none left)
+        a.label("eol")
         a.label("el_lp").abs(0xAC, KEY).b(0xC0, 0x02).br(0xB0, "done").abs(0xEE, KEY)
         a.abs(0xAD, FX.BROKE).abs(0x39, "brkbit").br(0xF0, "el_lp")
+        a.b(0x8A, 0x0A).abs(0x8D, TT).b(0x98, 0x18).abs(0x6D, TT).b(0xA8)         # Y = list * 2 + which
         a.abs(0xB9, "brkent").b(0xA8).abs(0x20, "ok").br(0x90, "el_lp").abs(0x4C, "pk_take")
         a.label("brkbit").b(FX.BROKE_RING, FX.BROKE_SWORD)
-        a.label("brkent").b(names.index("red ring"), names.index("magical sword"))
+        a.label("brkent")
+        for _, items in LISTS:
+            nm = [c[0] for c in items]
+            a.b(nm.index("red ring"), nm.index("magical sword"))
     a.label("done").b(0x68, 0x85, 0x0F, 0x68, 0x85, 0x0E, 0x60)
     # snsw: Y = an entry (X the list): carry set if it's a sword and Link has the heart snubber (Y, X kept)
     import lol_uptable as UT
@@ -272,14 +275,13 @@ def apply(rom: bytearray, notes: list) -> None:
     for k in range(3):
         a.abs(0xAD, OUT + k).abs(0xCD, CAND).br(0xD0, f"okp{k}").abs(0x4C, "ok_no").label(f"okp{k}")
     a.abs(0xAD, CAND).b(0x18).abs(0x7D, "bases").b(0xA8)                          # Y = the global entry
-    if v10:                             # (owner 2026-12-01) broken gear: the second pass only, never the shrines
+    if v10:                             # (owner 2026-12-01) broken gear: the second pass only
         # (a sword entry while the sword is broken, a ring entry while the ring is: the lower tiers can't be offered
         # then anyway - the sword is white or better, the ring blue or better)
         a.abs(0xB9, "isword").br(0xF0, "ok_br").abs(0xAD, FX.BROKE).b(0x29, FX.BROKE_SWORD).br(0xD0, "ok_bb")
         a.label("ok_br").abs(0xB9, "isring").br(0xF0, "ok_bk").abs(0xAD, FX.BROKE).b(0x29, FX.BROKE_RING)
         a.br(0xF0, "ok_bk")
-        a.label("ok_bb").abs(0xAD, KEY).br(0xF0, "ok_bn").b(0xE0, 0x01).br(0xD0, "ok_bk")
-        a.label("ok_bn").abs(0x4C, "ok_no")
+        a.label("ok_bb").abs(0xAD, KEY).br(0xD0, "ok_bk").abs(0x4C, "ok_no")
         a.label("ok_bk")
     ups = [g for g, c in enumerate(allitems) if c[0] == "upgrade"]
     if ups:                             # (lol_upmix: an upgrade entry: its own check)
