@@ -1,5 +1,5 @@
 """Legend of Link: the Bomber Wizzrobe (owner, 2026-11-25): red Wizzrobes ($24, the teleporting ones) at 14+ heart
-containers (as enemies see them: HVE $D0).
+containers (as enemies see them: HVE $D0; seeded: 13, $C0).
 
   - drawn with sprite palette 3 (the level's own colors; their 4 frames' palettes, WRAM, set at each init),
   - 12 health, 16 XP (lol_build's XP_EXT),
@@ -116,7 +116,7 @@ def apply(rom: bytearray, notes: list) -> None:
     gi = BANK(2) + E2.GO["i_gb"] - 0x8000
     assert rom[gi:gi + 3] == bytes([0x60, 0xEA, 0xEA])
     rom[gi:gi + 3] = bytes([0x4C, L["init"] & 0xFF, L["init"] >> 8])
-    notes.append(f"Bomber Wizzrobes at 14 containers ({n} bytes in bank 2 at ${at:04X}, stubs bank 4 ${s4:04X})")
+    notes.append(f"Bomber Wizzrobes at {(AT >> 4) + 1} containers ({n} bytes in bank 2 at ${at:04X}, stubs bank 4 ${s4:04X})")
 
 
 def E2_XP_HELPER(rom):

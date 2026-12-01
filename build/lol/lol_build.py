@@ -10,6 +10,11 @@ import sys
 
 XP = 0x0677                     # the XP (saved with the file)
 HUD_CPU = 0xBE60                # bank 5 (mapped when its hook runs): the status bar's XP code ($BE45-$BF4F free)
+import lol_fixed as _lfx0
+if _lfx0.FIXED:                 # (owner 2026-12-01, seeded) rings and swords count: 21 more bytes, and the gear table
+    HUD_CPU = 0xBE60 - 21       # (4 bytes) just before it
+GEAR_TAB = HUD_CPU - 4          # (seeded) the containers each sword / ring adds, x $10: sword 0-3, ring 0-2 (at +1)
+GEAR_TAB_BYTES = bytes([0x00, 0x00, 0x10, 0x20])
 HVE = 0x016F                    # the containers enemies level up by (HeartValues; hard mode + 3; build_hud)
 TMP = 0x0173                    # scratch (RAM: the stack page's unused bottom)
 XP_PER_HEART = 50
@@ -166,9 +171,25 @@ def build_hud(cpu: int) -> bytes:
     pre = bytes([0xAD, 0xF8, 0x7F, 0xF0, 0x02, 0xA9, 0x30,                   # LDA HARD / BEQ / LDA #$30
                  0x18, 0x6D, 0x6F, 0x06, 0x90, 0x02, 0xA9, 0xFF,              # CLC / ADC HeartValues / BCC / LDA #$FF
                  0x8D, HVE & 0xFF, HVE >> 8])                                 # STA HVE
+    import lol_fixed as _fx
+    if _fx.FIXED:
+        # (owner 2026-12-01, seeded) the real rings and swords make enemies level up sooner: the blue ring and the
+        # white sword 1 container each, the red ring and the magical sword 2 (the wooden sword nothing; the shops'
+        # sword / ring upgrades nothing; the Heart Ring - the red ring item with A8's item bit, lol_hshrine -
+        # nothing). X is used (the write below uses it too); Y kept.
+        import lol_hshrine as _HS
+        heart = (bytes([0xAD, _HS.A8_FLAG & 0xFF, _HS.A8_FLAG >> 8, 0x29, 0x10, 0xF0, 0x02, 0xA2, 0x00])
+                 if _HS.ACTIVE else bytes([0xEA] * 9))                       # LDA A8 / AND #$10 / BEQ / LDX #0
+        t = GEAR_TAB
+        pre = (bytes([0xAE, 0x62, 0x06]) + heart +                           # LDX ring
+               bytes([0xBD, (t + 1) & 0xFF, (t + 1) >> 8,                    # LDA TAB+1,X (the ring's)
+                      0xAE, 0x57, 0x06, 0x18, 0x7D, t & 0xFF, t >> 8,        # LDX sword / CLC / ADC TAB,X
+                      0xAE, 0xF8, 0x7F, 0xF0, 0x02, 0x69, 0x30,              # LDX HARD / BEQ / ADC #$30
+                      0x6D, 0x6F, 0x06, 0x90, 0x02, 0xA9, 0xFF,              # ADC HeartValues / BCC / LDA #$FF
+                      0x8D, HVE & 0xFF, HVE >> 8]))                          # STA HVE
+        assert len(pre) == 18 + 21
     # (owner 2026-11-25) unseeded: lol_names' HVE instead (also a file named IDDQD: as at 16 containers): a JSR to its
     # bank 5 stub (patched by lol_names.apply)
-    import lol_fixed as _fx
     if not _fx.FIXED:
         import lol_names
         lol_names.HVE_FAR_AT[0] = cpu
@@ -273,6 +294,11 @@ def main():
     assert all(x == 0xFF for x in rom[h_at:h_at + len(hud)])
     rom[h_at:h_at + len(hud)] = hud
     rom[HUD_HOOK:HUD_HOOK + 3] = bytes([0x20, hud_cpu & 0xFF, hud_cpu >> 8])
+    import lol_fixed as _lfx1
+    if _lfx1.FIXED:                                       # (seeded: the rings' and swords' table, lol_build.build_hud)
+        g_at = BANK5 + GEAR_TAB - 0x8000
+        assert GEAR_TAB >= 0xBE45 and all(x == 0xFF for x in rom[g_at:g_at + 4])
+        rom[g_at:g_at + 4] = GEAR_TAB_BYTES
     # (blank in PRG1; a ROM with custom background tiles may have drawn there: LoL's icon wins)
     rom[XP_ICON_CHR:XP_ICON_CHR + 16] = icon_bytes(XP_ICON)
     # The bosses' heart containers become blue potions (every dungeon, both quests' room tables)

@@ -1164,12 +1164,19 @@ def apply(rom: bytearray, notes: list) -> None:
         a.abs(0xBD, 0x0103).br(0xD0, "dfx_9b")
         if lol_fixed.UPMIX:
             import lol_upmix as UM
-            a.b(*V3.far(14, UM.V_UL9)).abs(0x4C, "dfx_o")
+            a.b(*V3.far(14, UM.V_UL9)).abs(0x4C, "dfx_p")
         else:
-            a.b(0xA9, 0x20).br(0xD0, "dfx_o")
+            a.b(0xA9, 0x20).br(0xD0, "dfx_p")
         # (owner 2026-11-29) the item cellar: picked the first time Link walks in (REC+4 $FF until then), kept
         a.label("dfx_9b").abs(0xB9, REC + 4).b(0xC9, 0xFF).br(0xF0, "dfx_9p").abs(0x4C, "dfx_o")
         a.label("dfx_9p").b(0x98, 0x48).abs(0x20, "l9p").b(0x85, 0x08, 0x68, 0xA8, 0xA5, 0x08).abs(0x99, REC + 4)
+        a.abs(0x4C, "dfx_o")
+        # (owner 2026-12-01) the potion cellar's red potion: an orange XP bag while Link's potion is already full
+        # (2; 4 with the potion pouch), as the deck's potion skip; looked at each time the cellar loads
+        import lol_upgrades as _U
+        a.label("dfx_p").b(0xC9, 0x20).br(0xD0, "dfx_o").b(0xA2, 0x02).abs(0xAD, _U.POUCH[0]).b(0x29, _U.POUCH[1])
+        a.br(0xF0, "dfx_p2").b(0xA2, 0x04)
+        a.label("dfx_p2").b(0x86, 0x08).abs(0xAD, 0x065E).b(0xC5, 0x08, 0xA9, 0x20).br(0x90, "dfx_o").b(0xA9, 0x29)
         a.abs(0x4C, "dfx_o")
         a.label("dfx_n").br(0x90, "dfx_l").b(0xA9, 0x29).br(0xD0, "dfx_o")               # (a shrine: none; XP)
         a.label("dfx_l").b(0x38, 0xE9, 0x01, 0x85, 0x08, 0x0A, 0x65, 0x08, 0x18).abs(0x7D, 0x0103)

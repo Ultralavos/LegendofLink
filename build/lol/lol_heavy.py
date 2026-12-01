@@ -49,7 +49,8 @@ ODDS = [(THORN_C, 30), (SHOP_C, 10), (SECRET_C, 20), (HINT_C, 3), (FREE_C, 1)]
 DEST = {THORN_C: TAKE_ANY, SHOP_C: SHOP, SECRET_C: SECRET100, HINT_C: HINT, FREE_C: TAKE_ANY, ISLAND_C: TAKE_ANY,
         HEART_C: 0x0E}                  # (Shrine-heart: A-F's E, lol_hshrine)
 SPECIAL_TEXT = {THORN_C: ["WITH THIS YOU DEAL", "DAMAGE BACK WHEN", "ENEMIES TOUCH YOU"],
-                "sleep": ["THIS LULLABY PUTS SOME", "ENEMIES TO SLEEP,", "AND SLOWS OTHERS"]}   # (owner 2026-11-25)
+                "sleep": ["THIS LULLABY PUTS SOME", "ENEMIES TO SLEEP,", "AND SLOWS OTHERS"],   # (owner 2026-11-25)
+                "island": ["I SMUGGLED THESE OUT", "FOR YOU!"]}   # (owner 2026-12-01: the shrine secret's cave)
 HINTS = {"swordless": ["ENTER 5 DOORS BEFORE", "YOU TAKE A SWORD, THEN", "VISIT THE SWORD CAVE"],
          "hard": ["DIE 5 TIMES BEFORE YOU", "ENTER ANY DOOR, THEN", "VISIT THE SWORD CAVE"]}
 
@@ -379,7 +380,7 @@ def caves(rom, notes):
         t = bytes(_encode_quote(base.centered(ALL[m])))
         texts += _scr(t + bytes(80 - len(t)))
     stexts = b""
-    for lines in (SPECIAL_TEXT[THORN_C], SPECIAL_TEXT["sleep"]):
+    for lines in (SPECIAL_TEXT[THORN_C], SPECIAL_TEXT["sleep"]) + ((SPECIAL_TEXT["island"],) if lol_island.ACTIVE else ()):
         t = bytes(_encode_quote(base.centered(lines)))
         assert len(t) <= 80
         stexts += _scr(t + bytes(80 - len(t)))
@@ -450,7 +451,10 @@ def caves(rom, notes):
                 a.b(0xA9, item).br(0xD0, f"is_p{k}")
                 a.label(f"is_h{k}").abs(0x20, "is_q")
                 a.label(f"is_p{k}").abs(0x20, "put")
-            a.b(0x60)
+            # (owner 2026-12-01) the old man's own words (stext's third: "I SMUGGLED THESE OUT FOR YOU!")
+            a.b(0xA0, 160, 0xA2, 0x00)
+            _copy(a, "w_isl", "stext")
+            a.b(0xA9, lol_modes.HINT_SEL).abs(0x8D, lol_modes.QOVR).b(0x60)
             # is_q: A = the queue's next item Link doesn't have (Y on past it), else a red potion
             a.label("is_q").b(0xC0, 0x00).br(0xD0, "is_q1").b(0xC8)
             if lol_fixed.UPMIX:                        # (fewer than 3 upgrades: the next tier 3 one, its ware code)

@@ -120,6 +120,11 @@ MARK = 0x10
 # sides joined inside a room (without the ladder); a layout fits a room when all its doorways are in one group
 # (moat rooms need the ladder to cross, which is allowed; chutes can't be crossed at all)
 GROUPS = {0x0E: [{N_, S_}, {E_}, {W_}], 0x0F: [{E_, W_}, {N_}, {S_}]}
+# (owner 2026-12-01, seeded) the T moat ($12), as ZORA has it (zora.generate.dungeon_walk T_ROOM_ROW): its south doorway
+# is cut off from the rest and the item (the ladder doesn't help), so here only rooms with no south doorway take it;
+# items at ZORA's positions 0-2 (shapes.item_positions); rarer with each use in a level (SH-ROOM-14: weight - 1)
+T_MOAT = 0x12
+GROUPS[T_MOAT] = [{N_, W_, E_}]
 MOATS = (0x13, 0x14, 0x15, 0x18, 0x19)          # their weight: the average of the two quests
 # item positions each layout can seat (index into the table below; ZORA's fit), default all four
 POS_TABLE = [0x89, 0xD6, 0x26, 0x2C]
@@ -160,6 +165,8 @@ def _probe():
         out[int(k, 16)] = tuple(i for i, ts in enumerate(v) if all(t in (116, 117, 118, 119, 104, 36) for t in ts))
     return out
 PROBE = _probe()
+if _seeded():
+    PROBE[T_MOAT] = tuple(p for p in PROBE.get(T_MOAT, ()) if p in (0, 1, 2))   # (ZORA's: never the south part)
 
 
 def usable_in(layout, postab):
@@ -258,7 +265,8 @@ def t4_weights(cls):
             w2 = sum(T4_FIRST_QUEST[x][i] + T4_SECOND_QUEST_ADDITION[x][i] for x in CLASSES[cls])
             w[i] = (w[i] + w2 + 1) // 2
     for code in range(128):
-        if (code & 0x3F) in EXCLUDED or (code & 0x3F) in BOSS_LAYOUTS or (code & 0x3F) >= 0x2A:
+        if ((code & 0x3F) in EXCLUDED and not ((code & 0x3F) == T_MOAT and _seeded())) or \
+                (code & 0x3F) in BOSS_LAYOUTS or (code & 0x3F) >= 0x2A:
             w[code] = 0
         if code & 0x40 and code not in (0x4A, 0x48, 0x62, 0x41):
             w[code] = 0          # push-block variants only as door pushers (no stairs outside stair rooms)
@@ -777,6 +785,7 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
 
     # layouts
     w4 = t4_weights(lvcls)
+    w4r = list(w4)                                # (ordinary rooms' draws: the T moat's weight drops with use)
     codes = list(range(128))
 
     def fits(layout, c):
@@ -784,6 +793,8 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
         if c == ent:
             open_sides.add(S_)
         g = GROUPS.get(layout & 0x3F)
+        if (layout & 0x3F) == T_MOAT and not _seeded():
+            g = None                              # (unseeded never draws it: as before)
         if g and not any(open_sides <= grp for grp in g):
             return False
         return True
@@ -791,7 +802,7 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
     def _pick_special(c, bad, guard_spots=False):
         """(1.0) Ganon's or Zelda's room: an ordinary layout (one the level draws), no push block, none ZORA bars
         for them (and for Ganon, his guards' four spots floor); each as likely."""
-        opts = [L for L in range(0x40) if w4[L] and L not in bad and fits(L, c)
+        opts = [L for L in range(0x40) if w4[L] and L not in bad and L != T_MOAT and fits(L, c)
                 and (not guard_spots or all(tile_ok(L, t) for t in GUARD_TILES))]
         if not opts:
             raise Fail("no layout for ganon / zelda")
@@ -884,11 +895,13 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
                      trigger=T_BLOCK_STAIRS if L in PUSH_STAIRS else T_NONE)
         else:
             for _ in range(200):
-                L = rng.choices(codes, w4)[0]
+                L = rng.choices(codes, w4r)[0]
                 if fits(L, c) and not (role == "triforce" and L & 0x40):
                     break
             else:
                 L = 0x00
+            if (L & 0x3F) == T_MOAT:              # (seeded: rarer with each use, as ZORA's chutes and T)
+                w4r[L] = max(0, w4r[L] - 1)
             r.update(layout=L, eclass=2 if (L & 0x3F) in NO_TRAPS else 1)
             if L & 0x40:
                 r["trigger"] = T_BLOCK_DOOR
