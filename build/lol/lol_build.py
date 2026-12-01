@@ -287,7 +287,9 @@ def main():
     ups = [(0x0B, LV["brown"], XP_BROWN), (0x3D, LV["aqua"], XP_BLUE_AQUA), (0x16, LV["pols"], XP_BLUE_POLS),
            (0x04, 0x70, XP_BLUE_MOBLIN), (0x07, LV["octorok"], XP_BOMB_OCTOROK), (0x08, LV["octorok"], XP_BOMB_OCTOROK),
            (0x05, 0xB0, XP_CHARGER), (0x24, LV["bomber"], XP_BOMBER)]
-    special = b""                                        # (bank 4 is full: a blue goriya at 12 is worth the
+    special = b""
+    if _lfx.FIXED:                                       # (owner 2026-12-01, seeded: no Goriya Chargers for now)
+        ups = [u for u in ups if u[0] != 0x05]
     tail = 3 + 11 * len(ups) + len(special)
     x += bytes([0xAD, HVE & 0xFF, HVE >> 8])
     for k, (t, at, v) in enumerate(ups):                 # CPY #t / BNE next / CMP #at / BCC table / LDA #v / RTS

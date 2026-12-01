@@ -226,7 +226,7 @@ P(f'''<section class="page"><h1 class="band">ENEMIES THAT GROW WITH YOU</h1>
 <tr><td>6</td><td>Ropes, Stalfos</td></tr>
 <tr><td>8</td><td>Gibdos, Red Moblins, Red Darknuts, Red Octoroks, Digdogger (3)</td></tr>
 <tr><td>10</td><td>Dodongos, Digdogger (1)</td></tr>
-<tr><td>12</td><td>Blue Goriyas, Wallmasters, Vires, Pols Voice, Aquamentus, Gleeok</td></tr>
+<tr><td>12</td><td>Wallmasters, Vires, Pols Voice, Aquamentus, Gleeok</td></tr>
 <tr><td>13</td><td>Red Wizzrobes</td></tr>
 <tr><td>14</td><td>Gohma, Patras, Ganon</td></tr>
 </table>
