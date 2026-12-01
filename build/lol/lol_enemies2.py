@@ -158,9 +158,13 @@ def apply(rom: bytearray, notes: list) -> None:
     def harm(o):
         g = Asm(o)
         if DAMP:
-            # (owner 2026-12-01) Magic Dampener: the Wizzrobes' magic ($59 / $5A) does 1/4 heart ($40; else 4)
-            g.b(0xA0, 0x04).abs(0xAD, DAMP[0]).b(0x29, DAMP[1]).br(0xF0, "md_s").b(0xA0, 0x40)
-            g.label("md_s").abs(0x8C, DMG + 0x59).abs(0x8C, DMG + 0x5A)
+            # (owner 2026-12-01) Magic Dampener: the Wizzrobes' magic ($59 / $5A, else 4 hearts) and the Lynels' and
+            # Stalfos' sword beams ($57 / $58, else 2) do 1/4 heart ($40)
+            g.b(0xA0, 0x40, 0xA9, 0x40).abs(0x2C, DAMP[0]).br(0x30 if DAMP[1] == 0x80 else 0x70, "md_y")
+            g.b(0xA0, 0x04, 0xA9, 0x02)
+            g.label("md_y")
+            assert DAMP[1] in (0x40, 0x80)
+            g.abs(0x8C, DMG + 0x59).abs(0x8C, DMG + 0x5A).abs(0x8D, DMG + 0x57).abs(0x8D, DMG + 0x58)
         g.abs(0xEC, CSLOT).br(0xD0, "h_0").abs(0xAD, CTIME).br(0xF0, "h_0").b(0xA9, 0x01).abs(0x8D, CTIME)
         g.label("h_0")                                                  # (the charger touched Link: its charge ends)
         g.abs(0xBD, 0x034F).b(0xC9, 0x5C).br(0xD0, "h_o").abs(0xBC, 0x042C).abs(0xB9, 0x034F).b(0xC9, 0x05)

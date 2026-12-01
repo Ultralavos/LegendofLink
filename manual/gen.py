@@ -83,7 +83,7 @@ UP = {
   ("explosive tunic", "Explosive Tunic", 150, "",
    "When a shot or a bomb blast hurts you, a bomb blast goes off around you and hurts every nearby enemy that bombs can hurt. It can go off once every 5 seconds."),
   ("magic dampener", "Magic Dampener", 175, "Not with Sword Beams or Boomstick",
-   "Wizzrobe magic only does a quarter of a heart. But your sword never shoots beams, and your wand only stabs."),
+   "Wizzrobe magic and the sword beams of Lynels and Stalfos only do a quarter of a heart. But your own sword never shoots beams, and your wand only stabs."),
  ],
 }
 assert sum(len(v) for v in UP.values()) == 43 and {u[0] for v in UP.values() for u in v} == set(ORDER)
