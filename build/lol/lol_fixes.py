@@ -108,6 +108,7 @@ def _dampener(rom, notes):
 GUARD_CHECK = 0x8AA1                    # bank 1: the person init's LDA $0671 / CMP #$FF (a $4B guard: gone with 8 pieces)
 WORLD_FLAGS = 0x6BAF                    # the level's room memory's address (2 bytes)
 LETTER, B_ITEM, NEW_BUTTONS = 0x0666, 0x0656, 0xF8
+GUARD_LETTER_WORDS = ["AN OLD WOMAN CAME BY", "EARLIER, BUT I", "WOULDN'T LET HER IN."]   # (owner 2026-12-01)
 
 
 def bribe_code(rom):
@@ -118,13 +119,32 @@ def bribe_code(rom):
     if "bribe" in _CODE:
         return _CODE["bribe"]
     from lol_newups import put3
+    import lol_infoshop as _IS
+    from lol_saveblock import HINT_BUF
+    from lol_modes import HINT_SEL
+    import lolpaths, sys
+    for q in (lolpaths.ZORA, lolpaths.Q3B):
+        if q not in sys.path:
+            sys.path.insert(0, q)
+    from zora.rom.serialize.text import _encode_quote
+    import build_mock as base
+    t = bytes(_encode_quote(base.centered(GUARD_LETTER_WORDS)))
+    assert len(t) <= 80
+    gtext = _IS.scramble(t + bytes(80 - len(t)))
 
     def build(org):
         a = Asm(org)
         a.label("gchk").abs(0xAD, 0x0671).b(0xC9, 0xFF).br(0xF0, "gc_r")
         a.abs(0xAD, WORLD_FLAGS).b(0x85, 0x00).abs(0xAD, WORLD_FLAGS + 1).b(0x85, 0x01).b(0xA4, 0xEB)
-        a.b(0xB1, 0x00, 0x29, 0x10, 0x49, 0x10)
+        a.b(0xB1, 0x00, 0x29, 0x10).br(0xD0, "gc_go").abs(0xAD, LETTER).br(0xF0, "gc_no")
+        # (owner 2026-12-01) with the letter he has other words
+        a.b(0x8A, 0x48, 0xA0, 0x00, 0xA2, 0x00)
+        _IS.unscramble(a, "gc_t", "gtext", HINT_BUF, 80)
+        a.b(0x68, 0xAA, 0xA9, HINT_SEL).abs(0x8D, 0x0415)
+        a.label("gc_no").b(0xA9, 0x01, 0x60)                              # (Z clear: he stays)
+        a.label("gc_go").b(0xA9, 0x00)                                     # (Z set: he goes)
         a.label("gc_r").b(0x60)
+        a.label("gtext").b(*gtext)
         a.label("bribe").abs(0xAD, B_ITEM).b(0xC9, 0x0F).br(0xD0, "br_r").b(0xA5, NEW_BUTTONS, 0x29, 0x40)
         a.br(0xF0, "br_r").b(0xA2, 0x01)
         a.label("br_l").abs(0xBD, 0x034F).b(0xC9, 0x4B).br(0xF0, "br_go").b(0xE8, 0xE0, 0x0C).br(0xD0, "br_l")
