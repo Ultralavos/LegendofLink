@@ -589,10 +589,12 @@ def decoder(groups, ptr_table, maps, info):
     else:
         # (owner 2026-11-29, seeded) red goriyas ($06), red / blue darknuts ($0B / $0C) and gibdos ($30) alone: at
         # most 6, the same way (blue goriyas keep their 5)
+        # (owner 2026-12-01, seeded, lag) every monster alone at most 6 - but Keese, Gels, Zols, Pols Voice,
+        # Wallmasters and Tektites (as many as before) and the bosses ($31 on) and mixed groups
         a.b(0xC9, 0x05).br(0xF0, "en_c5")
-        for t in (0x06, 0x0B, 0x0C):
-            a.b(0xC9, t).br(0xF0, "en_c6")
-        a.b(0xC9, 0x30).br(0xD0, "en_put")
+        for t in SIX_FREE:
+            a.b(0xC9, t).br(0xF0, "en_put")
+        a.b(0xC9, 0x31).br(0xB0, "en_put")
         a.label("en_c6").abs(0xAD, S_CNT).b(0x29, 0xC0, 0x18, 0x2A, 0x2A, 0x2A, 0xA8)
         a.label("en_g7").abs(0xB9, INFO + 0x24).b(0xC9, 0x07).br(0x90, "en_g6").b(0x88).br(0x10, "en_g7").b(0xC8)
         a.abs(0x4C, "en_g6")
@@ -994,6 +996,10 @@ def expand(rom: bytearray) -> None:
     if len(rom) == 16 + 8 * 0x4000:
         rom.extend(b"\xFF" * (8 * 0x4000))
         rom[4] = 16
+
+
+SIX_FREE = (0x1B, 0x1C, 0x1D, 0x14, 0x15, 0x13, 0x16, 0x27, 0x0D, 0x0E)   # keese, gels, zol, pols voice,
+#                                                                        wallmaster, tektites: no cap of 6
 
 
 def finish(rom: bytearray) -> None:

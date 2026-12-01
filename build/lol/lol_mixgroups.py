@@ -128,9 +128,11 @@ def _shuffle_overworld(gw, rng, clean=None):
     import lol_fixed
     if lol_fixed.FIXED:
         ok6 = [q for q in ow.qty_table if q <= 6] or [min(ow.qty_table)]
-        six = (Enemy.RED_GORIYA, Enemy.RED_DARKNUT, Enemy.BLUE_DARKNUT, Enemy.GIBDO)
+        # (owner 2026-12-01) every monster but Keese, Gels, Zols, Pols Voice, Wallmasters and Tektites
+        free = ("KEESE", "GEL", "ZOL", "POLS", "WALLMASTER", "TEKTITE")
         for sc in ow.screens:
-            if not sc.enemy_spec.is_group and sc.enemy_spec.enemy in six and sc.enemy_quantity > 6:
+            if (not sc.enemy_spec.is_group and not any(f in sc.enemy_spec.enemy.name for f in free)
+                    and sc.enemy_spec.enemy != Enemy.BLUE_GORIYA and sc.enemy_quantity > 6):
                 sc.enemy_quantity = max(ok6)
 
 

@@ -24,11 +24,12 @@ Hooks (bank 4, through lol_dodongo's trampoline into bank 2 with Y = 2 / 3 / 4):
 from lol_af import Asm, place, patch, BANK
 import lol_fixed as _fx
 
-BROWN_AT, BLUE_AQ_AT = 0x80, 0x90       # HeartValues: 9 / 10 containers
+import lol_fixed as _lfx
+BROWN_AT, BLUE_AQ_AT = _lfx.LV["brown"], _lfx.LV["aqua"]   # HeartValues: 9 / 10 containers (seeded: 8 / 12)
 HVE = 0x016F                            # lol_build: the containers enemies level up by (HeartValues; hard mode + 3)
 BROWN_HP, BROWN_SPEED, BROWN_DMG, RED_DMG = 0xA0, 0x30, 2, 1
 BLUE_AQ_HP = 0x80
-MOBLIN_AT, OCTOROK_AT = 0x70, 0x90      # HVE: red moblins level up at 8 containers, red octoroks at 10
+MOBLIN_AT, OCTOROK_AT = 0x70, _lfx.LV["octorok"]   # HVE: red moblins level up at 8 containers, red octoroks at 10 (seeded: 8)
 RED_GLEEOK_AT = 0xB0                    # HVE: Gleeok turns red at 12 containers (lol_gleeok)
 PALT = 0x76DF                           # WRAM: the sprite frames' palettes (bank 1); red moblin's 4 from 23, red octorok's 6
 MOBLIN_FRAMES, OCTOROK_FRAMES = 23, 27  # from 27 (both octorok speeds share them)

@@ -36,14 +36,19 @@ def _rom_rules(second):
         items = sum(1 for s in lv.staircase_rooms if "ITEM" in s.room_type.name)
         cells = {r.room_num: r for r in lv.rooms}
         walk = total = 0
+        counts = [0] * 8                # (2026-12-01) the doors between its rooms by kind (lol_gen's quota)
         for c, r in cells.items():
-            for side, step in ((r.walls.east, 1), (r.walls.south, 16)):
+            for side, back, step in ((r.walls.east, "west", 1), (r.walls.south, "north", 16)):
                 if (step == 1 and c % 16 == 15) or c + step not in cells:
                     continue
                 total += 1
                 walk += int(side.value) in (2, 3)
+                a, b = int(side.value), int(getattr(cells[c + step].walls, back).value)
+                k = a if a == b else 7 if 7 in (a, b) else 2 if {a, b} & {2, 3} else 1 if 1 in (a, b) else max(a, b)
+                counts[k] += 1
         floor = any(r.item is not None and r.item.name in MAJOR for r in lv.rooms)
-        out[lv.rom_level_num] = (items, len(lv.staircase_rooms) - items, walk / total if total else 0.0, floor)
+        out[lv.rom_level_num] = (items, len(lv.staircase_rooms) - items, walk / total if total else 0.0, floor,
+                                 tuple(counts))
     return out
 
 

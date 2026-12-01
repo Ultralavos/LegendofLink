@@ -67,7 +67,7 @@ UP = {
  3: [
   ("fairy bottle", "Fairy in a Bottle", 150, "",
    "When you fall, the fairy brings you back with up to 8 hearts. Visit a fairy fountain to catch a new one. While you have her, she shows beside your hearts."),
-  ("ganon boomerang", "Ganon Boomerang", 150, "", "Your boomerang can wound Ganon, as hard as your sword would."),
+  ("ganon boomerang", "Ganon Boomerang", 150, "A boomerang", "Your boomerang can wound Ganon, as hard as your sword would."),
   ("bombsmith", "Bombsmith", 150, "A bomb upgrade", "A bomb blast opens locked doors. No key needed."),
   ("bow mastery", "Bow Mastery", 150, "Bow and arrows",
    "Arrows pierce Wizzrobes, Gleeok and Patra, and stun Dodongos on touch."),
@@ -219,13 +219,12 @@ P(f'''<section class="page"><h1 class="band">ENEMIES THAT GROW WITH YOU</h1>
 <p>Enemies watch Link's heart containers. When he reaches these, they change. In Hard mode they change 3 hearts sooner.</p>
 <table class="grid lvl">
 <tr><th>Hearts</th><th>Enemies</th></tr>
-<tr><td>8</td><td>Red Moblins, Gibdos, Ropes, Stalfos, Digdogger (3)</td></tr>
-<tr><td>9</td><td>Red Darknuts</td></tr>
-<tr><td>10</td><td>Red Octoroks, Pols Voice, Dodongos, Aquamentus, Digdogger (1)</td></tr>
-<tr><td>12</td><td>Blue Goriyas, Wallmasters, Vires, Gleeok</td></tr>
-<tr><td>14</td><td>Red Wizzrobes, Gohma</td></tr>
-<tr><td>15</td><td>Patras</td></tr>
-<tr><td>16</td><td>Ganon</td></tr>
+<tr><td>6</td><td>Gibdos, Ropes, Stalfos</td></tr>
+<tr><td>8</td><td>Red Moblins, Red Darknuts, Red Octoroks, Digdogger (3)</td></tr>
+<tr><td>10</td><td>Dodongos, Digdogger (1)</td></tr>
+<tr><td>12</td><td>Blue Goriyas, Wallmasters, Vires, Pols Voice, Aquamentus, Gleeok</td></tr>
+<tr><td>13</td><td>Red Wizzrobes</td></tr>
+<tr><td>14</td><td>Gohma, Patras, Ganon</td></tr>
 </table>
 {shot("img/digdogger.png", "Pink Digdogger.", "mid")}
 <div class="hint"><b>HINT</b> Listen to the old men. They know a thing or two about these.</div>
@@ -237,11 +236,11 @@ P(f'''<section class="page"><h1 class="band">THE OVERWORLD</h1>
 <table class="grid">
 <tr><td>Levels 1-9</td><td>9</td><td>Upgrade caves</td><td>3</td></tr>
 <tr><td>Shrines A-D</td><td>4</td><td>Gambling caves</td><td>5</td></tr>
-<tr><td>Shops</td><td>12</td><td>Secret rupees</td><td>15</td></tr>
-<tr><td>4-triforce cave</td><td>1</td><td>8-triforce cave</td><td>1</td></tr>
-<tr><td colspan="2">Hint caves</td><td colspan="2">all the rest</td></tr>
+<tr><td>Shops</td><td>9</td><td>Secret rupees</td><td>15</td></tr>
+<tr><td>Door repairs</td><td>3</td><td>4-triforce cave</td><td>1</td></tr>
+<tr><td>8-triforce cave</td><td>1</td><td>Hint caves</td><td>all the rest</td></tr>
 </table>
-<p>Secret rupees come in three sizes, and the seed picks each size's amount: small (1-20), medium (20-45) and large (51-150).</p>
+<p>Secret rupees come in three sizes, and the seed picks each size's amount: small (1-20), medium (20-45) and large (51-150). A door repair takes a toll the seed sets between 10 and 30 rupees.</p>
 <h2>Shops</h2>
 <p>Shops offer three items picked for Link's level. The offer changes as he gains hearts or shop cards. One purchase and that shop is gone for good. Each seed sets its own prices. One shop is special: it sells as if Link were one level higher.</p>
 </section>''')

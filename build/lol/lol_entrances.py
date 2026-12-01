@@ -41,6 +41,7 @@ SHOPS = (0x1D, 0x1E, 0x1F)
 SHOP4 = 0x20                    # v2: shop 4 (shop D's cave: its wares rolled a level higher)
 UPGRADES = (0x18, 0x1B, 0x1C)
 GAMBLE, WHITE, MAGIC, HINT = 0x16, 0x12, 0x13, 0x15
+DOOR_REPAIR = 0x17
 BACK = 0xFF
 
 # Drop Y for the whirlwind at X=$80 per screen (whirl.txt: the first height Link isn't stuck at)
@@ -93,6 +94,8 @@ MAX_GEN = {SECRET10: 4, SECRET30: 6, SECRET100: 3, 0x1D: 4, 0x1E: 4, 0x1F: 3, SH
            GAMBLE: 5, WHITE: 1, MAGIC: 1, **{d: 1 for d in range(1, 0x0E)}, 0x0E: 0, 0x0F: 0}
 if os.environ.get("LOL_FIXED", "1") != "0":   # (1.0, seeded; owner 2026-11-28) two hint caves become 30 secrets
     MAX_GEN[SECRET30] += 2
+    # (owner 2026-12-01) shops A-D 3 / 3 / 2 / 1, and three door repairs (lol_fixes: the toll and its words)
+    MAX_GEN.update({0x1D: 3, 0x1E: 3, 0x1F: 2, SHOP4: 1, DOOR_REPAIR: 3})
 MAX_GEN[HINT] = 71 - sum(MAX_GEN.values())
 
 

@@ -541,7 +541,13 @@ def apply(rom: bytearray, notes: list) -> None:
         t.abs(0xAD, REWARD_ROOM).b(0x49, 0x80, 0xC5, 0xEB).br(0xD0, "r_out")     # the reward's room
         t.abs(0xAD, REC_T).b(0xC5, 0xAB).br(0xD0, "r_out")                       # and its item
         t.b(0xA4, 0x10, 0xC0, 0x07).br(0xB0, "r_out").abs(0xB9, "r_let").b(0xA8)
-        t.label("r_st").abs(0xAD, REC_T).b(0x09, 0x80).abs(0x99, STORE)
+        t.label("r_st").abs(0xAD, REC_T)
+        import lol_fixed
+        if lol_fixed.FIXED:     # (2026-12-01) an old man's blue book is taken as the red book ($11) with one owned
+            t.b(0xC9, 0x11).br(0xD0, "r_s2").abs(0xAD, 0x0661).br(0xF0, "r_s1").b(0xA9, 0x25).br(0xD0, "r_s2")
+            t.label("r_s1").b(0xA9, 0x11)
+            t.label("r_s2")
+        t.b(0x09, 0x80).abs(0x99, STORE)
         t.label("r_out").b(0x68, 0xA8).abs(0xAD, REC_T).b(0x60)
         return t.label("r_let").b(0, *[11 + AF_LEVELS.index(lv) for lv in range(1, 7)])
     def b_hi(org):                                      # $24+ (TakeItem's own rest is skipped after)

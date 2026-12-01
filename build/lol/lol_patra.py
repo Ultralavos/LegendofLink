@@ -18,7 +18,8 @@ RAM: STARTS $0146-$014C, FT $014D, CSTEP $014E (stack page: no code of the game 
 from lol_af import Asm, place, patch, BANK
 
 HVE = 0x016F
-AT = 0xE0                       # 15 containers
+import lol_fixed as _lfx
+AT = _lfx.LV["patra"]           # 15 containers (seeded: 14)
 BODY_HP, FLAME_HP = 0xF0, 0x80
 BODY_DMG, FLAME_DMG = 4, 2      # (hearts; vanilla 2 / 1)
 FIRE_T = 90

@@ -28,6 +28,7 @@
   label.check { display: flex; align-items: center; gap: 10px; margin-top: 16px; cursor: pointer; }
   label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
   .hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
   .tag { color: #e8a33a; font-size: 12px; font-weight: 600; }
   input[type=text], select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
     background: #101017; color: var(--text); font: inherit; }
@@ -164,6 +165,8 @@
     <label class="switch"><input id="ctrl1" type="checkbox"><span class="track"></span> Save menu on controller 1</label>
     <p class="hint">Off: as in the original game, Up + A on controller 2 opens Continue / Save / Retry from the item screen.
       On: Up + A on controller 1 does it instead.</p>
+    <p class="hint">This browser remembers these choices for your next visit.
+      <button type="button" id="player-reset" class="linkbtn">Reset to default</button></p>
     </div>
   </section>
 
@@ -193,6 +196,6 @@ for (const b of document.querySelectorAll(".tabs button")) {
   });
 }
 </script>
-<script src="app.js?v=0.505"></script>
+<script src="app.js?v=0.506"></script>
 </body>
 </html>

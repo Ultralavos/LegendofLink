@@ -291,6 +291,58 @@ N_BOSS = {"L13": 2, "L4": 3, "L57": 5, "L8": 5, "SH": 2, "L9": 5,
           "L1": 2, "L2": 2, "L3": 2, "L5": 3, "L6": 3, "L7": 5, "SA": 2, "SB": 2, "SC": 2, "SD": 2}
 
 
+def _quota_doors(cells, piece, walls, wts, rule, sh10, nbomb, rng):
+    """(Owner 2026-12-01, seeded) The doors between a dungeon's rooms by count, then rolled.
+    A dungeon: W = its walls between rooms of one piece. From the vanilla level's counts (LoL's designs, Random shapes
+    and Chaos: the first quest's level; a quest's own level: that quest's, with its walk-through walls): locked =
+    W x the locked share; solid = its count, scaled down to W x its share only when the dungeon is smaller;
+    walk-through the same (quests); open or shutter = W x their share together; the rest bomb walls. Each wall then
+    rolls a kind with some left (locked / solid / bomb / open-or-shutter / walk-through, even odds); open or shutter
+    by the vanilla level's share of each (a shutter shut on one side).
+    A shrine: up to 2 bomb walls (with its hidden rooms'), up to 4 solid walls, the rest locked (34%) or shutters
+    (66%, shut on both sides: shrines have no stairs); never an open door (its entrance's way out aside)."""
+    pairs = [(c, t) for c in sorted(cells) for t in (E_, S_) if nb(c, t) in cells and piece[nb(c, t)] == piece[c]]
+    rng.shuffle(pairs)
+    W = len(pairs)
+    if sh10:
+        left = {WALL: rng.randint(0, min(4, W)), BOMB: rng.randint(0, max(0, 2 - nbomb[0]))}
+        for c, t in pairs:
+            kinds = [k for k, n in left.items() if n > 0] + ["ks"]
+            k = rng.choice(kinds)
+            if k == "ks":
+                k = KEY if rng.random() < 0.34 else SHUT
+            else:
+                left[k] -= 1
+            nbomb[0] += k == BOMB
+            walls[c][t] = walls[nb(c, t)][OPP[t]] = k
+        return
+    base = list(rule[4]) if rule is not None and len(rule) > 4 and rule[4] else list(wts)
+    V = max(1, sum(base))
+    key_b, walk_b = base[KEY] + base[KEY2], base[WALK1] + base[WALK2]
+    left = {KEY: round(W * key_b / V), WALL: min(base[WALL], round(W * base[WALL] / V))}
+    if walk_b:
+        left[WALK1] = min(walk_b, round(W * walk_b / V))
+    elif rule is not None and rule[2]:
+        left[WALK1] = round(W * rule[2])                # (3Q / 4Q: only their share is known)
+    left["os"] = round(W * (base[OPEN] + base[SHUT]) / V)
+    while sum(left.values()) > W:                       # (rounding up past W: open / shutter, then locked, give way)
+        k = "os" if left["os"] else KEY if left[KEY] else WALL
+        left[k] -= 1
+    left[BOMB] = W - sum(left.values())
+    p_shut = base[SHUT] / max(1, base[OPEN] + base[SHUT])
+    for c, t in pairs:
+        k = rng.choice([k for k, n in left.items() if n > 0])
+        left[k] -= 1
+        y = nb(c, t)
+        if k == "os":
+            if rng.random() < p_shut:
+                walls[c][t], walls[y][OPP[t]] = (SHUT, OPEN) if rng.random() < 0.5 else (OPEN, SHUT)
+            else:
+                walls[c][t] = walls[y][OPP[t]] = OPEN
+        else:
+            walls[c][t] = walls[y][OPP[t]] = k
+
+
 def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=(), n_boss=None, rule=None,
              postab=None):
     """rule: a quest's (item stairs, transports, walk-through share, floor item) in place of LoL's counts."""
@@ -347,7 +399,10 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
     sh10 = shrine and _seeded()
     nbomb = [sum(1 for c in hidden for t in range(4) if nb(c, t) in cells and piece[nb(c, t)] == piece[c])]
     SH_MAX_BOMBS = 2
-    for c in sorted(cells):
+    quota = _seeded()                     # (owner 2026-12-01) seeded: each kind's count first, then rolled
+    if quota:
+        _quota_doors(cells, piece, walls, wts, rule, sh10, nbomb, rng)
+    for c in ([] if quota else sorted(cells)):
         for s in (E_, S_):
             y = nb(c, s)
             if y not in cells or piece[y] != piece[c]:
@@ -413,14 +468,20 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
             if not opts:
                 raise Fail("unreachable")
             c, s = rng.choice(opts)
-            # a door of the level's mix (not solid): open, bomb wall, locked or shutter
-            k = rng.choices((OPEN, BOMB, KEY, SHUT), [wts[OPEN], wts[BOMB] if not sh10 or nbomb[0] < SH_MAX_BOMBS
-                                                      else 0, wts[KEY], wts[SHUT]])[0]
-            nbomb[0] += k == BOMB
-            if k == SHUT:
-                a_, b_ = (SHUT, OPEN) if rng.random() < 0.5 else (OPEN, SHUT)
-            else:
+            if quota and sh10:            # (2026-12-01) a shrine: locked or a shutter (both sides), 34 / 66
+                k = KEY if rng.random() < 0.34 else SHUT
                 a_ = b_ = k
+            elif quota:                   # (2026-12-01) a solid wall that cuts rooms off: a bomb wall
+                a_ = b_ = BOMB
+            else:
+                # a door of the level's mix (not solid): open, bomb wall, locked or shutter
+                k = rng.choices((OPEN, BOMB, KEY, SHUT), [wts[OPEN], wts[BOMB] if not sh10 or nbomb[0] < SH_MAX_BOMBS
+                                                          else 0, wts[KEY], wts[SHUT]])[0]
+                nbomb[0] += k == BOMB
+                if k == SHUT:
+                    a_, b_ = (SHUT, OPEN) if rng.random() < 0.5 else (OPEN, SHUT)
+                else:
+                    a_ = b_ = k
             walls[c][s], walls[nb(c, s)][OPP[s]] = a_, b_
         raise Fail("fix_reach")
     fix_reach()
@@ -875,7 +936,13 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
             if r["eclass"] == 0:
                 for s in range(4):
                     if walls[c][s] == SHUT:
-                        walls[c][s] = OPEN
+                        # (2026-12-01) a shrine: shutters only between rooms with enemies, else a locked door
+                        if quota and sh10 and tri not in (c, nb(c, s)):
+                            walls[c][s] = KEY
+                            if nb(c, s) in cells:
+                                walls[nb(c, s)][OPP[s]] = KEY
+                        else:
+                            walls[c][s] = OPEN
                 r["trigger"] = T_NONE
     for c in cells:
         r = rooms[c]
@@ -894,6 +961,8 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
         y = nb(c, t)
         return SHUT in (walls[c][t], walls[y][OPP[t]]) and not ({walls[c][t], walls[y][OPP[t]]} & {KEY, KEY2, BOMB})
     target = round(len(pairs) * wts[SHUT] / max(1, sum(wts)))
+    if quota:
+        target = len(pairs)               # (2026-12-01) the counts are the quota's
     shut = [p_ for p_ in pairs if is_shut(*p_)]
     free_s = [(c, t) for c, t in shut if not keep(c) and not keep(nb(c, t))]
     rng.shuffle(free_s)

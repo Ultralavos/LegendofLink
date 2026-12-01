@@ -17,7 +17,8 @@ Hooks (bank 4 stubs at its tail, far-calling bank 2):
 from lol_af import Asm, place, patch, BANK
 
 HVE = 0x016F
-AT = 0xD0                       # 14 containers
+import lol_fixed as _lfx
+AT = _lfx.LV["bomber"]          # 14 containers (seeded: 13)
 HP = 0xC0                       # 12
 TYPE, BOMB = 0x24, 0x29
 DROP_AT = 0x84                  # (the fade starts at $7F)

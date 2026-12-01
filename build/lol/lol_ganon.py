@@ -11,7 +11,8 @@ RAM (stack page: no code of the game or LoL touches it): GROOM $0110, TL / TH $0
 from lol_af import Asm, place, BANK
 
 HVE = 0x016F
-AT = 0xF0
+import lol_fixed as _lfx
+AT = _lfx.LV["ganon"]                   # 16 containers (seeded: 14)
 HARD = 0x7FF8
 REC9 = 0x7FAD + 8 * 5 + 1               # Level 9's record [1]: the enemy group in bits 2-3
 GROOM, TL, TH, SPT, MK = 0x0110, 0x0111, 0x0112, 0x0113, 0x0114   # (stack page, unused)
@@ -170,6 +171,35 @@ def _triforce_opens(rom, notes):
     place(rom, 1, at, stub)
     rom[o:o + 3] = bytes([0x20, at & 0xFF, at >> 8])
     notes.append(f"Zelda's shutters open at the Triforce of Power's touch (bank 1 ${at:04X})")
+    _redraw_shutters(rom, notes)
+
+
+FANFARE_END = 0xA1A7                    # bank 1: the fanfare's end, STA LastBossDefeated ($0672; A = 1)
+
+
+def _redraw_shutters(rom, notes):
+    """(Seeded, 2026-12-01: shutters drawn shut though open) The shutters now open during the fanfare, whose screen
+    flashes share the frame's tile queue ($0302): a door's drawing can be lost while it still counts as open. At the
+    fanfare's end, every shutter of the room ($687E / $68FE side codes 7) is marked shut again in $EE (bit clear: shut;
+    8 N, 4 S, 2 W, 1 E) and the open request ($04CE) set: the game's own animation opens and draws them again."""
+    from lol_newups import free_in
+    o = BANK(1) + FANFARE_END - 0x8000
+    assert rom[o:o + 4] == bytes.fromhex("8d72064a"), rom[o:o + 4].hex()
+
+    def build(org):
+        a = Asm(org)
+        a.label("rd").abs(0x8D, 0x0672).b(0xA4, 0xEB)
+        for tab, shift, bit in ((0x687E, 5, 8), (0x687E, 2, 4), (0x68FE, 5, 2), (0x68FE, 2, 1)):
+            a.abs(0xB9, tab).b(*([0x4A] * shift)).b(0x29, 0x07, 0xC9, 0x07).br(0xD0, f"n{bit}")
+            a.b(0xA5, 0xEE, 0x29, 0xFF ^ bit, 0x85, 0xEE)
+            a.label(f"n{bit}")
+        a.b(0xA9, 0x01).abs(0x8D, 0x04CE).b(0x60)            # (A = 1 for the LSR after)
+        return a
+    n = len(build(0x8000).bytes())
+    at = free_in(rom, 1, n, 0x8D00)
+    place(rom, 1, at, build(at).bytes())
+    rom[o:o + 3] = bytes([0x20, at & 0xFF, at >> 8])
+    notes.append(f"Ganon's room's shutters drawn again at the fanfare's end (bank 1 ${at:04X})")
 
 
 # ---------------- the owner's test build (LOL_DEBUG_GANON=1; never the page's) ----------------

@@ -61,15 +61,20 @@ const MARKS = [   // value, label on the map, class, picker text
   // (owner 2026-11-28) a triforce cave: one button, then how many triforces (3-8: 1.0's caves ask for 3-5 and 6-8)
   ...[3, 4, 5, 6, 7, 8].map((n) => [`tri${n}`, `${n}▲`, "tri", `${n}-triforce cave`]),
   ["armos", "ARM", "arm", "Armos item"],
+  // (owner 2026-12-01) the door repair caves (three; they charge 10-30 rupees): a door
+  ["door", "", "door", "Door repair"],
 ];
 const DUNGEONS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D"];
 // a mark's box; (owner 2026-11-27) the 4 and 8 triforce caves: an orange box, a triangle, the number in bold black
 const DIE = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3.5"/>'
   + [[6, 6], [14, 6], [10, 10], [6, 14], [14, 14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7"/>`).join("") + "</svg>";
+const DOOR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="fr" d="M4 19 V5 Q4 1 10 1 Q16 1 16 5 V19 Z"/>'
+  + '<path class="pl" d="M6.5 19 V6 Q6.5 3.5 10 3.5 Q13.5 3.5 13.5 6 V19 Z"/><circle cx="12" cy="12" r="1.1"/></svg>';
 function markTag(cls, label) {
   const t = el("span", { className: "tag " + cls });
   if (cls === "dice") { t.innerHTML = DIE; t.title = "Gambling"; return t; }
   if (cls === "rup") { t.append(icon("rupee")); t.title = "Medium secret"; return t; }
+  if (cls === "door") { t.innerHTML = DOOR; t.title = "Door repair"; return t; }
   if (cls !== "tri") { t.textContent = label; return t; }
   t.innerHTML = '<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1 L19 17 H1 Z"/></svg>';
   t.append(el("b", { textContent: label.replace("▲", "") }));
@@ -96,6 +101,7 @@ const NICKNAMES = ["The Serpent", "The Bell", "The Face", "The Rook", "The Bat",
 // ---------------------------------------------------------------- state
 // the dungeon old men's choices (odds/old_men.csv), and a red potion when there's nothing to offer
 const OM_ITEMS = [["boom1", "Boomerang"], ["candle1", "Blue candle"], ["raft", "Raft"], ["recorder", "Recorder"],
+  ["book1", "Red book"], ["book2", "Blue book"],                                     // (owner 2026-12-01)
   ["bracelet", "Power bracelet"], ["ladder", "Ladder"], ["arrow1", "Arrows"], ["bombs", "Bomb upgrade"],
   ["sword2", "White sword"], ["wand", "Wand"], ["bow", "Bow"], ["arrow2", "Silver arrows"], ["shield", "Magical shield"],
   ["candle2", "Red candle"], ["sword3", "Magical sword"], ["potion2", "Red potion"]];
@@ -189,6 +195,7 @@ const SHOP_WARES = [["key", "Key", null], ["bombs", "Bomb upgrade", "bombs"], ["
   ["recorder", "Recorder", "recorder"], ["bracelet", "Power bracelet", "bracelet"], ["bow", "Bow", "bow"],
   ["ladder", "Ladder", "ladder"], ["candle2", "Red candle", "candle2"], ["boom2", "Magical boomerang", "boom2"],
   ["shield", "Magical shield", "shield"], ["book1", "Red book", "book1"], ["potion1", "Blue potion", "potion1"],
+  ["ring1", "Blue ring", "ring1"], ["ring2", "Red ring", "ring2"],                   // (owner 2026-12-01)
   ["potion2", "Red potion", "potion2"]];
 // an item picked in a shop or from an old man: into the inventory (a higher tier only; "bombs": a bomb upgrade)
 function giveItem(img) {
@@ -1069,7 +1076,7 @@ const HOTKEYS = {
   ow: { name: "Overworld (mouse on an entrance)", acts: [
     ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ["L" + n, "Level " + n, String(n)]),
     ...["A", "B", "C", "D"].map((x) => ["S" + x, "Shrine " + x, x]),
-    ["shop", "Shop", "S"], ["up", "Upgrade cave", "U"], ["X", "X it out", "X"]] },
+    ["shop", "Shop", "S"], ["up", "Upgrade cave", "U"], ["door", "Door repair", "R"], ["X", "X it out", "X"]] },
   dun: { name: "Dungeon map (mouse on a room)", acts: [
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ["n" + n, "Stairs " + n, String(n)]),
     ["stair", "Item stairs", "I"], ["ganon", "Ganon's room", "G"], ["zelda", "Zelda's room", "Z"],

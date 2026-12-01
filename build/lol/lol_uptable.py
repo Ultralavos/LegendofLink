@@ -128,6 +128,10 @@ ROWS = [
     # show a recorder (lol_discovery)
     ("song of discovery", (EXTRA, 0x01),  75, 1, 13, [("ge", RECORDER, 1)], "_song_of_discovery", {}, 0x1A),
 ]
+import lol_fixed as _lf
+if _lf.FIXED:                           # (owner 2026-12-01, seeded) the Ganon Boomerang needs a boomerang, as the
+    _g = next(k for k, r in enumerate(ROWS) if r[0] == "ganon boomerang")   # Healerang does
+    ROWS[_g] = ROWS[_g][:5] + ([("anynz", BOOMERANG, MAGIC_BOOMERANG)],) + ROWS[_g][6:]
 THORN = (UP6, 0x80)                     # (owner 2026-11-25) the Thorn Bracelet (lol_heavy)
 SLEEP = (EXTRA, 0x02)                   # (owner 2026-11-25) the Song of Sleep (lol_discovery)
 N_UP = len(ROWS)

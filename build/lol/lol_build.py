@@ -45,7 +45,8 @@ XP_VALUES = {
     0x47: BOSS | 30, 0x48: BOSS | 30,          # patra
 }
 XP_HARD = {0x2A: 10, 0x28: 11, 0x30: 11}       # stalfos, ropes and (red) gibdos once Link has 8 containers
-HARD_HEARTS = 0x70                             # HeartValues' high nibble = containers - 1: 8 containers
+import lol_fixed as _lfx
+HARD_HEARTS = _lfx.LV["hard"]                  # HeartValues' high nibble = containers - 1: 8 containers (seeded: 6)
 TABLE_SIZE = 0x4B
 XP_EXT = 0xBC10                                # bank 4 free ($BC0D-$BC83): the value, with the 9 / 10 container enemies
 XP_BROWN, XP_BLUE_AQUA = 14, BOSS | 20         # brown darknut (blue's 12 + 2), blue Aquamentus (15 + 5)
@@ -247,9 +248,10 @@ def main():
     x = bytearray()                                      # ext (Y = the type)
     tbl = build_helper.labels["table"]
     # (HVE: the containers enemies level up by) the levelled-up enemies' values, else the table's
-    ups = [(0x0B, 0x80, XP_BROWN), (0x3D, 0x90, XP_BLUE_AQUA), (0x16, 0x90, XP_BLUE_POLS),
-           (0x04, 0x70, XP_BLUE_MOBLIN), (0x07, 0x90, XP_BOMB_OCTOROK), (0x08, 0x90, XP_BOMB_OCTOROK),
-           (0x05, 0xB0, XP_CHARGER), (0x24, 0xD0, XP_BOMBER)]
+    LV = _lfx.LV
+    ups = [(0x0B, LV["brown"], XP_BROWN), (0x3D, LV["aqua"], XP_BLUE_AQUA), (0x16, LV["pols"], XP_BLUE_POLS),
+           (0x04, 0x70, XP_BLUE_MOBLIN), (0x07, LV["octorok"], XP_BOMB_OCTOROK), (0x08, LV["octorok"], XP_BOMB_OCTOROK),
+           (0x05, 0xB0, XP_CHARGER), (0x24, LV["bomber"], XP_BOMBER)]
     tail = 3 + 11 * len(ups)
     x += bytes([0xAD, HVE & 0xFF, HVE >> 8])
     for k, (t, at, v) in enumerate(ups):                 # CPY #t / BNE next / CMP #at / BCC table / LDA #v / RTS
@@ -391,6 +393,8 @@ def main():
         lol_hshrine.apply(rom, notes)             # (Shrine-heart: its load, persons, D7's exit; 1 in 100 Shapes seeds)
         import lol_endfinds
         lol_endfinds.apply(rom, notes)            # (seeded: the end screen's finds, TAKE / COLLECT in a data bank)
+        import lol_fixes
+        lol_fixes.apply(rom, notes)               # (seeded: 2026-12-01's fixes; bank 7 code, before the copy)
         lol_genload.finish(rom)                   # (last: the fixed bank's copy)
     import lol_mixgroups
     lol_mixgroups.apply(rom, notes)               # the page's Mix enemy groups (after everything: LoL's bytes win)

@@ -77,6 +77,9 @@ def item_table(rom):
         p &= 3
         t = frames[f_idx[y]]
         kind = MIRROR if 0x6C <= t < 0x7C else CENTER
+        import lol_fixed
+        if c == 0x1A and lol_fixed.FIXED:              # (2026-12-01) the heart container: drawn mirrored, as the game
+            kind = MIRROR                               # draws it (half of it showed)
         out.append((kind, t, SPR_TO_BG[p]))
     pal = lambda code: out[code][2]
     out.append((CENTER, B.TILE, pal(B.CONV[0])))        # $24 the bomb upgrade

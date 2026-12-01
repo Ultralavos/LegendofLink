@@ -24,7 +24,8 @@ R_TRI4, R_TRI8, R_SHOPS, R_ARMOS, R_COAST = 13, 14, 15, 16, 17
 UG = 0xFE
 NITEMS = 0x2B                             # lol_stats' item pictures: codes 0-$2A; past them an upgrade's ware code
 COAST_SCREEN = 0x5F
-DROPS = (0x00, 0x0F, 0x18, 0x19, 0x21, 0x22, 0x23)   # bombs, rupees, keys, clock, pity heart, fairy: never a find
+DROPS = (0x00, 0x0F, 0x18, 0x19, 0x1A, 0x21, 0x22, 0x23)   # bombs, rupees, keys, clock, heart container (a level-up's,
+#                                                    2026-12-01), pity heart, fairy: never a find
 S_L9, S_TRI = 15, 9                       # STORE: level 9's cellars (15, 16), the triforce caves (9, 10)
 T = 0x01A3                                # (scratch: lol_upmix's / lol_enemies2's, idle at a take and the end)
 T2, T3, T4 = 0x01A4, 0x01A5, 0x01A2
@@ -77,8 +78,11 @@ def take_code(rom):
 
     def build(org):
         a = Asm(org)
-        a.label("take").abs(0x8D, T).b(0x8A, 0x48, 0x98, 0x48)
-        a.abs(0xAD, T).b(0xA2, len(DROPS) - 1)
+        a.label("take").abs(0x8D, T).abs(0x8D, T3).b(0x8A, 0x48, 0x98, 0x48)
+        # (2026-12-01) the blue book handed over by a person: the caves take it as the red book ($11) with a red book
+        # owned (lol_books), so with one owned the find is the blue book
+        a.abs(0xAD, T).b(0xC9, 0x11).br(0xD0, "t_bk").abs(0xAD, 0x0661).br(0xF0, "t_bk").b(0xA9, 0x25).abs(0x8D, T)
+        a.label("t_bk").abs(0xAD, T).b(0xA2, len(DROPS) - 1)
         a.label("t_d").abs(0xDD, "drops").br(0xF0, "t_o").b(0xCA).br(0x10, "t_d").br(0x30, "t_go")
         a.label("t_o").abs(0x4C, "t_out")
         a.label("t_go").abs(0xAD, T)
@@ -105,7 +109,7 @@ def take_code(rom):
         a.b(0xA2, V10.ARMOS).b(0xC9, armos).br(0xD0, "t_out")
         a.label("t_sp").abs(0xBC, "slots").abs(0xAD, T).b(0xC9, UG).br(0xD0, "t_sw").b(0xA9, 0x3F)
         a.label("t_sw").b(0x09, 0xC0).abs(0x99, HINT_QS)
-        a.label("t_out").b(0x68, 0xA8, 0x68, 0xAA).abs(0xAD, T).b(0x60)
+        a.label("t_out").b(0x68, 0xA8, 0x68, 0xAA).abs(0xAD, T3).b(0x60)   # (2026-12-01: the item as given, never UG)
         a.label("drops").b(*DROPS)
         a.label("slots").b(*slots)
         return a
@@ -190,14 +194,20 @@ def apply(rom, notes):
     from lol_newups import best_in
     bt, bc = take_code(rom), collect_code(rom)
     nt, nc = len(bt(0x8000).bytes()), len(bc(0x8000).bytes())
-    for bank in (13, 9, 10, 11, 12):
+    for bank in (13, 9, 10, 11, 12, 14):     # (2026-12-01: 14 last - some LoL-maps seeds had no room in 9-13)
         try:
             at = best_in(rom, bank, nt + nc + 2, 0x8000, 0xBB00)
         except AssertionError:
             continue
         break
     else:
-        raise AssertionError("no room for the end screen's finds")
+        runs = {}
+        for b in range(8, 15):
+            base = BANK(b) - 0x8000; best = c = 0
+            for x in range(0x8000, 0xC000):
+                c = c + 1 if rom[base + x] == 0xFF else 0; best = max(best, c)
+            runs[b] = best
+        raise AssertionError(f"no room for the end screen's finds ({nt}+{nc}): largest runs {runs}")
     ta, ca = at, at + nt + 1
     place(rom, bank, ta, bt(ta).bytes())
     place(rom, bank, ca, bc(ca).bytes())

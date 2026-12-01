@@ -515,6 +515,20 @@ def apply_armos(rom, notes):
 GANON_LAYOUT, ZELDA_LAYOUT = 0x28, 0x27
 
 
+def south_only(cells, c):
+    """(owner 2026-12-01) Zelda's layout has a ring of blocks: a side or north door can't be reached from inside
+    (Link could come in that way and not go back). Only a room whose one way through is its south door."""
+    import lol_gen as G
+    w = cells[c]["walls"]
+    if w[G.S_] == G.WALL:
+        return False
+    for t in (G.N_, G.E_, G.W_):
+        y = G.nb(c, t)
+        if w[t] != G.WALL or (y in cells and cells[y]["walls"][G.OPP[t]] != G.WALL):
+            return False
+    return True
+
+
 def decor(out, chosen):
     """chosen: per slot (levels 1-9, shrines) its (design, class, variant). One ordinary room each takes Ganon's room's
     layout (its item, if any, standing) and Zelda's (no item)."""
@@ -534,7 +548,8 @@ def decor(out, chosen):
                     and (x["item"] is None or x["item"] in (G.I_BOMBS, G.I_RUPEES, G.I_KEY)
                          or (lay == GANON_LAYOUT and x["item"] == G.I_MAP))
                     and (lay == ZELDA_LAYOUT or x["item"] is None
-                         or G.spot_slots(lay, v["postab"], {t for t in range(4) if x["walls"][t] != G.WALL}))]
+                         or G.spot_slots(lay, v["postab"], {t for t in range(4) if x["walls"][t] != G.WALL}))
+                    and (lay != ZELDA_LAYOUT or south_only(cells, c))]
             if pool:
                 break
         else:

@@ -27,7 +27,8 @@ lol_icons2, lol_upgrades' engine).
   membership card   lol_choice's shop fill: prices halved (rounded up)"""
 from lol_af import Asm, BANK, patch, place
 import lol_uptable as T
-BLUE_POLS_AT = 0x90                     # blue pols voice: HVE >= $90 (10 containers; hard mode 7)
+import lol_fixed as _lfx
+BLUE_POLS_AT = _lfx.LV["pols"]          # blue pols voice: HVE >= $90 (10 containers; hard mode 7; seeded 12)
 BLUE_POLS = 0x016E                      # RAM: 1 while pols voices are blue (their update sets it)
 BAIT_T = 0x6090                         # RAM (save RAM spare; the stack reaches $017x): the poison bait's count
 BAIT_EVERY = 8                          # (a drain each 8 frames: $10, a hit point, every ~2 s)

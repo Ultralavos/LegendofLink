@@ -24,7 +24,7 @@ const TUNIC_CHOICES = [["", "From your ROM"], ["29", "Green"], ["1A", "Dark gree
   ["21", "Sky blue"], ["32", "Light blue"], ["12", "Blue"], ["02", "Navy"], ["13", "Purple"], ["24", "Violet"],
   ["25", "Pink"], ["14", "Magenta"], ["16", "Red"], ["06", "Dark red"], ["27", "Orange"], ["17", "Brown"],
   ["28", "Gold"], ["38", "Yellow"], ["30", "White"], ["10", "Grey"], ["00", "Dark grey"], ["0F", "Black"]];
-const VERSION = "0.505";   // (owner: Beta 0.505, bumped with every change set; lol_seedcode.VERSION shows it on the title)
+const VERSION = "0.506";   // (owner: Beta 0.506, bumped with every change set; lol_seedcode.VERSION shows it on the title)
 
 const $ = (id) => document.getElementById(id);
 const NES_PALETTE = [   // (ZORA's page's)
@@ -187,3 +187,35 @@ for (const id of ["tunic0", "tunic1", "tunic2"]) {
   swatch(id);
 }
 $("rom").addEventListener("change", () => setTimeout(() => ["tunic0", "tunic1", "tunic2"].forEach(swatch), 300));
+
+// (owner 2026-12-01) the Player tab remembered in this browser (localStorage "lol-player"): its choices don't change
+// the seed or its code. "Reset to default" clears them.
+const PLAYER_KEY = "lol-player";
+const PLAYER_IDS = ["tunic0", "tunic1", "tunic2", "noflash", "ctrl1"];
+function playerSave() {
+  const v = {};
+  for (const id of PLAYER_IDS) v[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value;
+  try { localStorage.setItem(PLAYER_KEY, JSON.stringify(v)); } catch (e) { /* storage off: not kept */ }
+}
+function playerLoad() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(PLAYER_KEY) || "null"); } catch (e) { v = null; }
+  if (!v) return;
+  for (const id of PLAYER_IDS) {
+    if (!(id in v)) continue;
+    const e = $(id);
+    if (e.type === "checkbox") e.checked = !!v[id];
+    else if ([...e.options].some((o) => o.value === v[id])) e.value = v[id];
+  }
+  ["tunic0", "tunic1", "tunic2"].forEach(swatch);
+}
+playerLoad();
+for (const id of PLAYER_IDS) $(id).addEventListener("change", playerSave);
+$("player-reset").addEventListener("click", () => {
+  try { localStorage.removeItem(PLAYER_KEY); } catch (e) { /* nothing kept */ }
+  for (const id of PLAYER_IDS) {
+    const e = $(id);
+    if (e.type === "checkbox") e.checked = e.defaultChecked; else e.selectedIndex = 0;
+  }
+  ["tunic0", "tunic1", "tunic2"].forEach(swatch);
+});
