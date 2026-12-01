@@ -279,17 +279,15 @@ def gibdo_code(rom):
         k.b(0xC9, 0xA7).br(0xF0, "g5_s").b(0xA9, 0xA7).abs(0x9D, MARK).br(0xD0, "z_o2")
         k.label("g5_s").b(0xA9, 0x20).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o2")
         return k
-    from lol_newups import best_in
-    from lol_af import place
-    nk = len(build_kz(0x8000).bytes())
-    kz_at = best_in(rom, 3, nk, 0xB300, 0xBE00)
-    place(rom, 3, kz_at, build_kz(kz_at).bytes())
-    KZ = kz_at
+    import lol_ganon2                   # (bank 11's top, with Ganon's hard fight: banks 3 and 6 are full)
+    KZ = lol_ganon2.reserve(build_kz).labels["kz"]
     import lol_v3core as V
+    import lol_ganon2                   # (owner 2026-12-01: Ganon's hard fight's tiles, every frame)
+    CS = lol_ganon2.csync(rom)
 
     def build(org):
         a = Asm(org)
-        a.label("gfr").b(0x8A, 0x48, 0x98, 0x48).abs(0xAD, JSLOT).br(0xF0, "j_p")   # (X, Y kept)
+        a.label("gfr").b(0x8A, 0x48, 0x98, 0x48).b(*V.far(3, CS)).abs(0xAD, JSLOT).br(0xF0, "j_p")   # (X, Y kept)
         a.br(0x10, "j_g").b(0x29, 0x7F, 0xAA, 0xA9, 0x28).abs(0x9D, 0x0412)          # a Sword-Eater: the Rope's drops
         a.b(0xA9, 0x00).abs(0x9D, MARK).abs(0x8D, JSLOT).br(0xF0, "j_p")
         a.label("j_g").b(0xAA).b(0xA9, 0x30).abs(0x9D, 0x0412)                         # a Jewelry Breaker: a gibdo's
@@ -325,7 +323,7 @@ def gibdo_code(rom):
         a.label("g_l").abs(0xBD, 0x034F).b(0xC9, GIBDO).br(0xF0, "g_gb").b(0xC9, LIKELIKE).br(0xF0, "g_ll")
         a.b(0xC9, 0x60).br(0xD0, "g_kz").abs(0xBD, MARK).b(0xC9, 0xA5).br(0xF0, "g_xp")
         # (owner 2026-12-01) the rest - leveled Keese, Zols and Gels, a keese's death, other kinds' marks - in bank 6
-        a.label("g_kz").b(*V.far(3, KZ)).abs(0x4C, "g_n")
+        a.label("g_kz").b(*V.far(lol_ganon2.HBANK, KZ)).abs(0x4C, "g_n")
         a.label("g_nj").b(0xA9, 0x00).abs(0x9D, MARK).abs(0x4C, "g_n")           # (another kind: its mark cleared)
         a.label("g_xp")
         # a Sword-Eater that died of its wounds: 14 XP, the like like's 8 given already (each less the containers)

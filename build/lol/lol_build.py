@@ -432,7 +432,8 @@ def main():
         lol_upmix.late(rom)
         lol_infoshop.late(rom)                    # (its code: bank 14)                       # (the Upgrade mix's code: in a data bank)
         lol_pictures.late(rom)                    # (its picture queue's NMI hook: bank 6)
-        lol_xray.late(rom)                        # (the X-ray glasses' code: in a data bank)
+        lol_xray.late(rom)
+        import lol_ganon2; lol_ganon2.late(rom)   # (Ganon's hard fight: bank 11's top)                        # (the X-ray glasses' code: in a data bank)
         import lol_hshrine
         lol_hshrine.apply(rom, notes)             # (Shrine-heart: its load, persons, D7's exit; 1 in 100 Shapes seeds)
         import lol_endfinds

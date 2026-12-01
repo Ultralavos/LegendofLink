@@ -76,10 +76,16 @@ def apply(rom: bytearray, notes: list) -> None:
     BEST = BEST_OF(best)
 
     import lol_fixed
+    import lol_ganon2
+    HL = lol_ganon2.prepare() if lol_fixed.FIXED else {}
 
     def code(o):
         a = Asm(o)
-        a.label("gan").abs(0xAD, HARD).br(0xD0, "g_on").abs(0xAD, HVE).b(0xC9, AT).br(0xB0, "g_on").b(0x60)
+        a.label("gan")
+        if lol_fixed.FIXED:             # (owner 2026-12-01: the hard fight, lol_ganon2; no guards in it)
+            a.b(*V.far(lol_ganon2.HBANK, HL["hard"], 3)).br(0x90, "g_nh").b(0x60)
+            a.label("g_nh")
+        a.abs(0xAD, HARD).br(0xD0, "g_on").abs(0xAD, HVE).b(0xC9, AT).br(0xB0, "g_on").b(0x60)
         a.label("g_on").b(0xA5, 0xEB).abs(0xCD, GROOM).br(0xF0, "g_same").abs(0x8D, GROOM)
         a.b(0xA9, FIRST & 0xFF).abs(0x8D, TL).b(0xA9, FIRST >> 8).abs(0x8D, TH)
         a.b(0xA9, 0x00, 0xA0, 0x0B)
@@ -121,6 +127,7 @@ def apply(rom: bytearray, notes: list) -> None:
         a.label("sy").b(*[y for _, y in SPOTS])
         return a
     from lol_newups import put3
+    from lol_newups import put3
     c = put3(rom, 3, code)                                                  # (bank 3: bank 2 is full)
     at = c.labels["gan"]
     L = c.labels
@@ -151,6 +158,17 @@ def apply(rom: bytearray, notes: list) -> None:
     place(rom, 4, s4, s.bytes())
     rom[ut:ut + 2] = bytes([s4 & 0xFF, s4 >> 8])
     notes.append(f"Ganon's guards (16 containers / hard): " + (f"level 9's group's strongest {' '.join(f'${b:02X}' for b in best)}" if lol_fixed.FIXED else f"${BEST:02X}") + f" every {PERIOD} frames (first {FIRST}) (bank 3 ${at:04X}, stub bank 4 ${s4:04X})")
+    if lol_fixed.FIXED:                 # (the hard fight: Ganon's collision checks skipped while he can't be touched)
+        hb = lol_ganon2.HBANK
+        st = Asm(0).b(*V.far(hb, HL["hskip"], 4)).br(0xB0, "r").abs(0x4C, 0xAEE4).label("r").b(0x60)
+        sa = free_in(rom, 4, len(st.bytes()), 0xB000, 0xBE00)
+        st = Asm(sa).b(*V.far(hb, HL["hskip"], 4)).br(0xB0, "r").abs(0x4C, 0xAEE4).label("r").b(0x60)
+        place(rom, 4, sa, st.bytes())
+        from lol_af import patch
+        patch(rom, 4, 0xACE9, bytes([0x20, 0xE4, 0xAE]), bytes([0x20, sa & 0xFF, sa >> 8]))
+        import lol_ganon2
+        notes.append(f"Ganon's hard fight: big boss {'Gleeok' if lol_ganon2.gleeok() else 'Aquamentus'} (bank "
+                     f"{hb} ${HL['hard']:04X}, stub bank 4 ${sa:04X})")
     _triforce_opens(rom, notes)
 
 

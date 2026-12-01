@@ -1041,6 +1041,9 @@ def apply(rom: bytearray, notes: list) -> None:
                 lim = lol_upmix.UAT or lol_upmix.NOSHOOT_AT
             if b == lol_xray.XRAY_BANK and lol_xray.XRAY_AT:    # (lol_xray's code at the top)
                 lim = lol_xray.XRAY_AT
+            import lol_ganon2
+            if b == lol_ganon2.HBANK and lol_ganon2.AT:         # (Ganon's hard fight's code at the top)
+                lim = min(lim, lol_ganon2.AT)
             import lol_odds
             if lol_odds.LATE and b == lol_odds.ENGINE_BANK:     # (1.0: the odds engine at the top)
                 import lol_v10
