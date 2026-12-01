@@ -121,10 +121,12 @@ MARK = 0x10
 # (moat rooms need the ladder to cross, which is allowed; chutes can't be crossed at all)
 GROUPS = {0x0E: [{N_, S_}, {E_}, {W_}], 0x0F: [{E_, W_}, {N_}, {S_}]}
 # (owner 2026-12-01, seeded) the T moat ($12), as ZORA has it (zora.generate.dungeon_walk T_ROOM_ROW): its south doorway
-# is cut off from the rest and the item (the ladder doesn't help), so here only rooms with no south doorway take it;
-# items at ZORA's positions 0-2 (shapes.item_positions); rarer with each use in a level (SH-ROOM-14: weight - 1)
+# is cut off from the rest and the item (the ladder doesn't help). It may have one (owner): coming in from the south
+# reaches only the south part, so the reachability graph doesn't join the south door to the room (graph()); the room
+# fits only if every room is still reached that way, and never with a shutter on that side (Link could be shut in
+# the south part). Items at ZORA's positions 0-2 (shapes.item_positions); rarer with each use in a level (SH-ROOM-14:
+# weight - 1)
 T_MOAT = 0x12
-GROUPS[T_MOAT] = [{N_, W_, E_}]
 MOATS = (0x13, 0x14, 0x15, 0x18, 0x19)          # their weight: the average of the two quests
 # item positions each layout can seat (index into the table below; ZORA's fit), default all four
 POS_TABLE = [0x89, 0xD6, 0x26, 0x2C]
@@ -443,12 +445,17 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
     def passable(c, s):
         return walls[c][s] != WALL and nb(c, s) in cells
 
+    def t_cut(c, s):
+        """(seeded) a T moat's south doorway: not joined to the room (its south part is a dead end)."""
+        return s == S_ and c in rooms and ((rooms[c].get("layout") or 0) & 0x3F) == T_MOAT
+
     def graph(skip=None):
         g = {c: set() for c in cells}
         for c in cells:
             for s in range(4):
                 y = nb(c, s)
-                if y in cells and passable(c, s) and passable(y, OPP[s]) and (c, s) != skip:
+                if y in cells and passable(c, s) and passable(y, OPP[s]) and (c, s) != skip \
+                        and not t_cut(c, s) and not t_cut(y, OPP[s]):
                     g[c].add(y)
         for a, b in trans:
             g[a].add(b); g[b].add(a)
@@ -793,10 +800,17 @@ def generate(cells, cls, rng, free_item_cellars, free_transport_cellars, hidden=
         if c == ent:
             open_sides.add(S_)
         g = GROUPS.get(layout & 0x3F)
-        if (layout & 0x3F) == T_MOAT and not _seeded():
-            g = None                              # (unseeded never draws it: as before)
         if g and not any(open_sides <= grp for grp in g):
             return False
+        if (layout & 0x3F) == T_MOAT and _seeded() and S_ in open_sides:
+            y = nb(c, S_)
+            if c == ent or not (open_sides - {S_}) or walls[c][S_] == SHUT or walls[y][N_] == SHUT:
+                return False
+            old = rooms[c]["layout"]
+            rooms[c]["layout"] = layout
+            ok = len(reach(graph())) == len(cells)
+            rooms[c]["layout"] = old
+            return ok
         return True
 
     def _pick_special(c, bad, guard_spots=False):
