@@ -162,6 +162,41 @@ def bribe_code(rom):
 
 _CODE = {}
 
+GIBDO, RUSH_SPEED, GIBDO_SPEED = 0x30, 0x70, 0x28   # (owner 2026-12-01) the rope's charge ($60) one step faster
+RUSH_DIR = 0x03F8                       # per slot: the direction a rush started in (the rope's own use of it)
+
+
+def gibdo_code(rom):
+    """(Owner 2026-12-01) Orange Gibdos rush like Ropes, one step faster: every frame in a level (lol_upgrades' frame
+    hook), each leveled Gibdo that isn't rushing and is lined up with Link (within 8 px) turns to him and runs at
+    RUSH_SPEED; the rush ends when its direction changes (a wall, or the walker's own turn), back to its speed."""
+    if "gfr" in _CODE:
+        return _CODE["gfr"]
+    import lol_fixed
+    from lol_newups import put3
+    HVE = 0x016F
+
+    def build(org):
+        a = Asm(org)
+        a.label("gfr").abs(0xAD, HVE).b(0xC9, lol_fixed.LV["gibdo"]).br(0x90, "g_x").b(0xA2, 0x01)
+        a.label("g_l").abs(0xBD, 0x034F).b(0xC9, GIBDO).br(0xD0, "g_n")
+        a.abs(0xBD, 0x03BC).b(0xC9, RUSH_SPEED).br(0xD0, "g_w")
+        a.b(0xB5, 0x98).abs(0xDD, RUSH_DIR).br(0xF0, "g_n")                     # rushing: still its way
+        a.b(0xA9, GIBDO_SPEED).abs(0x9D, 0x03BC).br(0xD0, "g_n")                # turned: the rush ends
+        a.label("g_w").b(0xA5, 0x70, 0x38, 0xF5, 0x70).br(0xB0, "g_ax").b(0x49, 0xFF, 0x69, 0x01)
+        a.label("g_ax").b(0xC9, 0x08).br(0xB0, "g_h")
+        a.b(0xA0, 0x08, 0xA5, 0x84, 0xD5, 0x84).br(0x90, "g_go").b(0xA0, 0x04).br(0xD0, "g_go")   # up / down
+        a.label("g_h").b(0xA5, 0x84, 0x38, 0xF5, 0x84).br(0xB0, "g_ay").b(0x49, 0xFF, 0x69, 0x01)
+        a.label("g_ay").b(0xC9, 0x08).br(0xB0, "g_n")
+        a.b(0xA0, 0x02, 0xA5, 0x70, 0xD5, 0x70).br(0x90, "g_go").b(0xA0, 0x01)                    # left / right
+        a.label("g_go").b(0x94, 0x98, 0x98).abs(0x9D, RUSH_DIR).b(0xA9, RUSH_SPEED).abs(0x9D, 0x03BC)
+        a.label("g_n").b(0xE8, 0xE0, 0x0C).br(0xD0, "g_l")
+        a.label("g_x").b(0x60)
+        return a
+    L = put3(rom, 3, build).labels
+    _CODE["gfr"] = L
+    return L
+
 
 def _bribe(rom, notes):
     from lol_newups import free_in
