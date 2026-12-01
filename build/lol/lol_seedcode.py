@@ -14,8 +14,9 @@ import hashlib
 import os
 from lol_af import Asm, BANK, place, patch
 
-VERSION = "0.506"
-TITLE_ROWS = {0x2240: "LEGEND OF LINK", 0x2260: "BETA " + VERSION}   # (24 free columns: 4-27)
+VERSION = "A.001"
+STAGE = "ALPHA" if VERSION.startswith("A.") else "BETA"   # (owner 2026-12-01: the /alpha/ page's builds are A.001, A.002, ...)
+TITLE_ROWS = {0x2240: "LEGEND OF LINK", 0x2260: STAGE + " " + VERSION}   # (24 free columns: 4-27)
 SEED_ROW = 0x2280                     # PUSH START BUTTON's (22 free columns: 6-27)
 HEADING = 0x1A128                     # file offset: the heading record's length byte (bank 6 $A118)
 HOOK = 0xA4BD                         # bank 2
@@ -141,7 +142,7 @@ def apply(rom: bytearray, notes: list) -> None:
     patch(rom, 2, HOOK, bytes([0xA9, 0x14, 0x85, 0x14, 0xE6, 0x13, 0x60]),
           bytes([0x4C, i & 0xFF, i >> 8, 0xEA, 0xEA, 0xEA, 0xEA]))
     CODE_AT = (BANK(2) + a.labels["slots"] - 0x8000, BANK(2) + a.labels["vals"] - 0x8000)
-    notes.append(f"title: Legend of Link beta {VERSION}, seed {seed or 'none'}; file-select code (bank 2 ${i:04X})")
+    notes.append(f"title: Legend of Link {STAGE.lower()} {VERSION}, seed {seed or 'none'}; file-select code (bank 2 ${i:04X})")
 
 
 def apply_code(rom: bytearray, notes: list) -> None:

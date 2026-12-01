@@ -10,8 +10,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "build/lol/lol_seedcode.py"
-cur = re.search(r'^VERSION = "([\d.]+)"', SEED.read_text(), re.M).group(1)
-new = sys.argv[1] if len(sys.argv) > 1 else f"{float(cur) + 0.001:.3f}"
+cur = re.search(r'^VERSION = "([\w.]+)"', SEED.read_text(), re.M).group(1)
+
+
+def _next(v):
+    """+0.001; an alpha version (owner 2026-12-01: A.001, the /alpha/ page's) counts A.001, A.002, ..."""
+    if v.startswith("A."):
+        return f"A.{int(v[2:]) + 1:03d}"
+    return f"{float(v) + 0.001:.3f}"
+
+
+new = sys.argv[1] if len(sys.argv) > 1 else _next(cur)
+STAGE = "Alpha" if new.startswith("A.") else "Beta"
 
 
 def sub(path, pattern, repl, count=1):
@@ -22,9 +32,9 @@ def sub(path, pattern, repl, count=1):
     p.write_text(t)
 
 
-sub("build/lol/lol_seedcode.py", r'^VERSION = "[\d.]+"', f'VERSION = "{new}"')
-sub("web/app.js", r'^const VERSION = "[\d.]+";   // \(owner: Beta [\d.]+,', f'const VERSION = "{new}";   // (owner: Beta {new},')
-sub("README.md", r"LEGEND OF LINK / BETA [\d.]+", f"LEGEND OF LINK / BETA {new}")
+sub("build/lol/lol_seedcode.py", r'^VERSION = "[\w.]+"', f'VERSION = "{new}"')
+sub("web/app.js", r'^const VERSION = "[\w.]+";   // \(owner: (?:Beta|Alpha) [\w.]+,', f'const VERSION = "{new}";   // (owner: {STAGE} {new},')
+sub("README.md", r"LEGEND OF LINK / (?:BETA|ALPHA) [\w.]+", f"LEGEND OF LINK / {STAGE.upper()} {new}")
 for page in ("web/index.html", "web/tracker/index.html"):
-    sub(page, r'((?:src|href)="[\w./-]+\.(?:js|css))(\?v=[\d.]+)?"', rf'\1?v={new}"', count=0)
+    sub(page, r'((?:src|href)="[\w./-]+\.(?:js|css))(\?v=[\w.]+)?"', rf'\1?v={new}"', count=0)
 print(f"{cur} -> {new}")

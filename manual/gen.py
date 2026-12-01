@@ -117,7 +117,7 @@ P(f'''<section class="page cover">
  </ul>
  <div class="ctag">This isn't your grandparents' Legend of Zelda (but they'll enjoy it too).</div>
  <div class="cicons">{cover_icons}</div>
- <div class="cver">BETA {VERSION}</div>
+ <div class="cver">{"ALPHA" if VERSION.startswith("A.") else "BETA"} {VERSION}</div>
 </div>
 </section>''')
 
