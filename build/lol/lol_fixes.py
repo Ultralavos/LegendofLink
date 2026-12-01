@@ -229,7 +229,7 @@ def gibdo_code(rom):
         # (owner 2026-12-01) a leveled Keese just killed (the death code leaves its type in $0412; the slot empty, or
         # a death puff, $60): XP_KEESE less the containers (lol_build's table gives a keese's 4, nothing at these
         # levels); $0412 then a gel's (no drops either), so once
-        k.label("g_60").abs(0xBD, 0x0412).b(0xC9, KEESE).br(0xF0, "x6_k").b(0xC9, KEESE2).br(0xD0, "z_nj")
+        k.label("g_60").abs(0xBD, 0x0412).b(0xC9, KEESE).br(0xF0, "x6_k").b(0xC9, KEESE2).br(0xD0, "z_60")
         k.label("x6_k").abs(0xAD, HVE).b(0xC9, KLV).br(0x90, "z_nj").b(0xA9, GEL).abs(0x9D, 0x0412)
         k.abs(0xAD, 0x066F).b(0x4A, 0x4A, 0x4A, 0x4A, 0x18, 0x69, 0x01, 0x85, 0x02)
         k.b(0xA9, XP_KEESE, 0x38, 0xE5, 0x02).br(0x90, "z_nj").b(0x18).abs(0x6D, 0x0677).abs(0x8D, 0x0677)
@@ -246,12 +246,20 @@ def gibdo_code(rom):
         k.label("k_3").b(0x4A).br(0x90, "k_nx").b(0xD6, 0x84)
         k.label("k_nx").b(0xC6, 0x02).br(0xD0, "k_lp")
         k.label("k_o").abs(0x4C, "kz_o")
+        # (owner 2026-12-01) a Zol a Gel became dies (its death puff, $60; $0412 its type; MARK $A8 or $B0-$BF):
+        # it doesn't count toward the room's kills (RoomKillCount $034F, the death code's), as split Zols never do
+        k.label("z_60").b(0xC9, ZOL).br(0xD0, "z_nj3").abs(0xBD, MARK).b(0xC9, 0xA8).br(0xF0, "z_dk")
+        k.b(0xC9, 0xB0).br(0x90, "z_nj3")
+        k.label("z_dk").abs(0xAD, 0x034F).br(0xF0, "z_nj3").abs(0xCE, 0x034F).br(0xB0, "z_nj3")
+        k.label("z_nj3").b(0xA9, 0x00).abs(0x9D, MARK).b(0x60)
         # a leveled Zol: 4 health the first frame the game has set its own ($A6: done); one a Gel became ($B0-$BE:
         # counting) gains 1 every ZOL_REGEN frames up to 4
         k.label("z_o").abs(0x4C, "kz_o")
         k.label("g_z").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).b(0xC9, 0xA6).br(0xF0, "z_o")
+        k.b(0xC9, 0xA8).br(0xF0, "z_o")                                         # ($A8: one a Gel became, healed)
         k.b(0xC9, 0xB0).br(0xB0, "z_rg").abs(0xBD, 0x0485).br(0xF0, "z_o")
-        k.label("z_full").b(0xA9, 0x40).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o")
+        k.b(0xA9, 0x40).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o")
+        k.label("z_full").b(0xA9, 0x40).abs(0x9D, 0x0485).b(0xA9, 0xA8).abs(0x9D, MARK).br(0xD0, "z_o")
         k.label("z_rg").abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, 0xB0 + ZOL_REGEN).br(0x90, "z_o")
         k.b(0xA9, 0xB0).abs(0x9D, MARK).abs(0xBD, 0x0485).b(0x18, 0x69, 0x10).abs(0x9D, 0x0485)
         k.b(0xC9, 0x40).br(0xB0, "z_full").br(0x90, "z_o")
