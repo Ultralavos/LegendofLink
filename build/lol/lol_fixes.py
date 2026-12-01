@@ -105,6 +105,60 @@ def _dampener(rom, notes):
     notes.append(f"magic dampener: the sword shot's check far-called (bank 3 ${c:04X}), the wand's (common ${WAND_AT:04X})")
 
 
+GUARD_CHECK = 0x8AA1                    # bank 1: the person init's LDA $0671 / CMP #$FF (a $4B guard: gone with 8 pieces)
+WORLD_FLAGS = 0x6BAF                    # the level's room memory's address (2 bytes)
+LETTER, B_ITEM, NEW_BUTTONS = 0x0666, 0x0656, 0xF8
+
+
+def bribe_code(rom):
+    """(Owner 2026-12-01) The letter bribes Level 9's guard: in a level, with the letter on B (slot $0F) and B pressed,
+    the guard ($4B) takes the letter, opens his shutter and leaves; his room's item bit ($10, no item there) remembers
+    it. Bank 3: "bribe" (lol_upgrades' frame hook, in a level with the letter), "gchk" (the guard's init: Z set when he
+    goes: 8 pieces, or bribed)."""
+    if "bribe" in _CODE:
+        return _CODE["bribe"]
+    from lol_newups import put3
+
+    def build(org):
+        a = Asm(org)
+        a.label("gchk").abs(0xAD, 0x0671).b(0xC9, 0xFF).br(0xF0, "gc_r")
+        a.abs(0xAD, WORLD_FLAGS).b(0x85, 0x00).abs(0xAD, WORLD_FLAGS + 1).b(0x85, 0x01).b(0xA4, 0xEB)
+        a.b(0xB1, 0x00, 0x29, 0x10, 0x49, 0x10)
+        a.label("gc_r").b(0x60)
+        a.label("bribe").abs(0xAD, B_ITEM).b(0xC9, 0x0F).br(0xD0, "br_r").b(0xA5, NEW_BUTTONS, 0x29, 0x40)
+        a.br(0xF0, "br_r").b(0xA2, 0x01)
+        a.label("br_l").abs(0xBD, 0x034F).b(0xC9, 0x4B).br(0xF0, "br_go").b(0xE8, 0xE0, 0x0C).br(0xD0, "br_l")
+        a.label("br_r").b(0x60)
+        a.label("br_go").b(0xA9, 0x00).abs(0x8D, LETTER)
+        a.abs(0xAD, WORLD_FLAGS).b(0x85, 0x00).abs(0xAD, WORLD_FLAGS + 1).b(0x85, 0x01).b(0xA4, 0xEB)
+        a.b(0xB1, 0x00, 0x09, 0x10, 0x91, 0x00)
+        a.b(0xA9, 0x01).abs(0x8D, 0x04CE).b(0xA9, 0x00, 0x95, 0xAC).abs(0x20, 0xFEB1)
+        a.b(0xA9, 0x04).abs(0x8D, 0x0602).b(0x60)                          # (the secret's tune)
+        return a
+    L = put3(rom, 3, build).labels
+    _CODE["bribe"] = L
+    return L
+
+
+_CODE = {}
+
+
+def _bribe(rom, notes):
+    from lol_newups import free_in
+    import lol_v3core as V
+    from lol_af import place, patch
+    L = bribe_code(rom)
+    stub = V.far(3, L["gchk"]) + bytes([0x60])
+    n = len(stub)
+    try:
+        at = free_in(rom, 1, n, 0x8D00, 0xB800 - n)
+    except AssertionError:
+        at = free_in(rom, 1, n, 0x8D00)
+    place(rom, 1, at, stub)
+    patch(rom, 1, GUARD_CHECK, bytes([0xAD, 0x71, 0x06, 0xC9, 0xFF]), bytes([0x20, at & 0xFF, at >> 8, 0xEA, 0xEA]))
+    notes.append(f"the letter's bribe: Level 9's guard (bank 3 ${L['bribe']:04X}; his init's check, bank 1 ${at:04X})")
+
+
 def apply(rom: bytearray, notes: list) -> None:
     import lol_fixed
     if not lol_fixed.FIXED:
@@ -112,3 +166,4 @@ def apply(rom: bytearray, notes: list) -> None:
     _exit_screen(rom, notes)
     _door_repairs(rom, notes)
     _dampener(rom, notes)
+    _bribe(rom, notes)

@@ -219,6 +219,11 @@ def apply(rom: bytearray, notes: list) -> None:
         if _fxt.FIXED:                                                      # (the Explosive Tunic's wait: every
             a.abs(0xAD, E2.TCOOL).br(0xF0, "f6").b(0xA5, 0x15, 0x4A).br(0x90, "f6").abs(0xCE, E2.TCOOL)   # other frame)
         a.label("f6")
+        if _fxt.FIXED:                                                      # (owner 2026-12-01: the letter's
+            import lol_fixes                                                #  bribe, lol_fixes; in a level with it)
+            a.abs(0xAD, lol_fixes.LETTER).br(0xF0, "f7").b(0xA5, 0x10).br(0xF0, "f7")
+            a.b(*V.far(3, lol_fixes.bribe_code(rom)["bribe"]))
+        a.label("f7")
         import lol_discovery                                                # (lol_heavy's Song of Discovery)
         if DISC_FRAME[0] is None:
             DISC_FRAME[0] = lol_discovery.frame_code(rom) or 0

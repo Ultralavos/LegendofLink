@@ -312,10 +312,11 @@ P(f'''<section class="page"><h1 class="band">LEVEL 9</h1>
 <ul>
 <li>Level 9's <b>compass</b> points to Princess Zelda's room. Her way in only opens once Ganon falls and Link takes the <b>Triforce of Power</b>.</li>
 <li>Like levels 1-8, it has an <b>old man</b> with a choice of items.</li>
-<li>Of its two <b>item staircases</b>, one holds a red potion. The other gives the next thing Link is missing from: a book, a ring, a sword, arrows or the magic key. With all of them, a red potion. The seed decides which staircase is which.</li>
+<li>Of its two <b>item staircases</b>, one holds a red potion (an XP bag if Link's potion is already full). The other gives the next thing Link is missing from: a book, a ring, a sword, arrows or the magic key. With all of them, a red potion. The seed decides which staircase is which.</li>
 <li>Ganon waits within. With <b>Ganon Visible</b> he cannot hide, and with <b>Ganon Boomerang</b> your boomerang wounds him.</li>
 </ul>
 <div class="hint"><b>HINT</b> The triforce caves (page @@TRI@@) have rewards waiting for the pieces you collect.</div>
+<p><i>If only there was a way to bribe him...</i></p>
 </section>''')
 
 # ---------------- item offers
