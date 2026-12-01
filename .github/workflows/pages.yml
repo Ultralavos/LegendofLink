@@ -18,6 +18,7 @@ env:
   ZORA_REPO: Ultralavos/zora
   ZORA_REF: 8c1ab298b61c7d91fc56bd456abc252212505abd   # the ZORA the build is made against
   TEST_BRANCH: upmix                    # a test build, published at /test/ (not linked from the page); "" for none
+  ALPHA_BRANCH: alpha                   # (owner 2026-12-01) the alpha build (A.001, ...), published at /alpha/; "" for none
 
 jobs:
   build:
@@ -49,6 +50,23 @@ jobs:
             rm -rf web/test && cp -r testbranch/web web/test
             sed -i 's|<body\([^>]*\)>|<body\1><div style="background:#7a1d1d;color:#fff;padding:8px 16px;font:bold 14px system-ui,sans-serif;text-align:center">TEST BUILD (branch ${{ env.TEST_BRANCH }}, not live)</div>|' web/test/index.html
             sed -i 's#<title>[^<]*</title>#<title>LoL Test Build</title>#' web/test/index.html
+          fi
+      - name: Fetch the alpha branch
+        if: env.ALPHA_BRANCH != ''
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ALPHA_BRANCH }}
+          path: alphabranch
+      - name: Pack the alpha branch's page at /alpha/
+        if: env.ALPHA_BRANCH != ''
+        run: |
+          if [ -f alphabranch/scripts/package_build.py ]; then
+            python3 alphabranch/scripts/package_build.py zora
+            rm -rf web/alpha && cp -r alphabranch/web web/alpha
+            rm -rf web/alpha/test web/alpha/alpha
+            sed -i 's|<body\([^>]*\)>|<body\1><div style="background:#1d3f7a;color:#fff;padding:8px 16px;font:bold 14px system-ui,sans-serif;text-align:center">ALPHA BUILD (branch ${{ env.ALPHA_BRANCH }}, not live: new features in testing)</div>|' web/alpha/index.html
+            sed -i 's#<title>[^<]*</title>#<title>LoL Alpha Build</title>#' web/alpha/index.html
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
