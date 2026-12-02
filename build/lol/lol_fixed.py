@@ -34,7 +34,8 @@ def _rng(tag):
 
 
 def deal(info):
-    """The 71 entrances' contents, lol_entrances' order (info: lol_genload.deal_info)."""
+    """The entrances' contents, lol_entrances' order (info: lol_genload.deal_info): the first 71 shuffled, then H8
+    (the 72nd) the wood sword cave."""
     if "deal" in _CACHE:
         return _CACHE["deal"]
     import lol_entrances as E
@@ -45,7 +46,7 @@ def deal(info):
     if UPMIX:                       # (upgrade mix: the gone cave a 30-rupee secret; lol_upgrades' SHOPS order: 12, 11, 8)
         gone = (0x1C, 0x1B, 0x18)[gone_cave()]
     for _ in range(10000):
-        d = cont[:]
+        d = cont[:71]
         rng.shuffle(d)
         if gone is not None:
             d = [E.SECRET30 if c == gone else c for c in d]
@@ -54,6 +55,7 @@ def deal(info):
         break                       # (owner 2026-12-01: no gated-screen rule any more - the deal is the build's)
     else:
         raise AssertionError("no deal")
+    d += cont[71:]                  # (H8: the wood sword cave)
     _CACHE["deal"] = d
     return d
 

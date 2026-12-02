@@ -25,7 +25,8 @@ TEXT = {2: ["DID YOU ACTUALLY", "THINK THAT WOULD WORK"], 3: ["OK YOU WANTED DOO
 E4, D10 = 0x43, 0x39
 BUSH = (12, 4)                          # (owner: the bush above the right pair's lower one, both fountains)
 EXIT_COL, EXIT_ROW = 7, 1               # out above the pond
-EXTRA, BAIT_BOUGHT = 0x7F47, 0x04       # (lol_uptable's EXTRA: cleared for a new file) bait bought once
+from lol_uptable import EXTRA          # (cleared for a new file)
+BAIT_BOUGHT = 0x04                      # EXTRA's bit: bait bought once
 LASTU = 0x014F                          # (stack page, untouched) the screen last seen (UNSEED's fountains)
 ATTR_B = 0x68FE
 HINT_DEST = 0x15

@@ -61,7 +61,10 @@ NC = len(CLASS_LIST)
 K = 3
 
 REC = 0x7FAD
-DECK_PTR = 0x7F8F                       # the item deck's next card: HINT_QS's spare last byte (71 entrances: 0-70),
+import lol_fixed as _LF0
+# (seeded, 2026-12-01: $6516, file 2's entry in the game's per-file array at $6515 - one file now, so nothing reads
+# or writes it - as H8 takes HINT_QS's 72nd byte: the 72nd dealt entrance)
+DECK_PTR = 0x6516 if _LF0.FIXED else 0x7F8F   # the item deck's next card: HINT_QS's spare last byte (71 entrances: 0-70),
                                         # cleared for a new file with the hint quotes. (0.395 had it in shrine D's
                                         # record's fifth byte: a shrine's cellar items, which it then broke; before
                                         # that $7FFF, the game's "save RAM is good" byte: saving wiped the file.)
@@ -430,15 +433,16 @@ TRAMPD = 0xBB70                         # bank 6 and the data banks: deal the en
 
 
 def deal_info(rom):
-    """The entrances (lol_entrances' order), the contents to deal (71), A15's index, the gated screens' indexes."""
+    """The entrances (lol_entrances' order), the contents to deal (71; seeded: then H8's, the wood sword cave, which
+    the deal keeps there), A15's index, the gated screens' indexes."""
     import lol_entrances as E, lol_fixed
     from lol_af import screen
-    OW = 0x18410
-    name = lambda x: "ABCDEFGH"[x // 16] + str(x % 16 + 1)
-    ents = [x for x in range(128) if rom[OW + 0x80 + x] >> 2 and rom[OW + 0x280 + x] >> 6 not in ((2, 3) if lol_fixed.FIXED else (2,))
-            and rom[OW + 0x80 + x] >> 2 != 0x14 and name(x) not in E.EXCLUDED]
+    ents = E.entrance_rooms(rom, lol_fixed.FIXED)
     cont = [d for d, n in sorted(E.MAX_GEN.items()) for _ in range(n)]
-    assert len(cont) == len(ents) == 71
+    assert len(cont) == 71
+    if lol_fixed.FIXED:
+        cont += [E.WOOD] * len(E.LAST)
+    assert len(cont) == len(ents)
     return cont, ents.index(screen("A15")), [ents.index(screen(g)) for g in GATED]
 
 

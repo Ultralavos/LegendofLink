@@ -28,7 +28,7 @@ HINT_QS = 0x7F48                        # lol_genload: per entrance its hint quo
                                         # cave) keeps its old man's / prize's upgrade here: 0 not picked, $C0 none,
                                         # $80 | the upgrade
 STORE = 0x7F00                          # lol_entrances: each entrance's destination (levels 1-9, shrines $0A-$0D)
-N_ENT = 71
+N_ENT = 72                              # (lol_entrances: H8 the 72nd, seeded; this module is seeded only)
 # fixed entry points (the last data bank, below its trampolines): lol_choice's and lol_odds' code is built before
 # this module's
 VEC = 0xBB50

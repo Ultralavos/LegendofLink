@@ -1,7 +1,7 @@
 """Legend of Link: random entrance contents.
 
-Every overworld entrance except H8 (the wood sword cave) and the four Any roads gets its contents the first time Link
-goes in: roll 1 picks a type by his heart containers, roll 2 picks which one of that type. Each file keeps its 71
+Every overworld entrance except H8 (the wood sword cave; seeded: dealt too, the 72nd, still the wood sword cave) and
+the four Any roads gets its contents the first time Link goes in: roll 1 picks a type by his heart containers, roll 2 picks which one of that type. Each file keeps its 71
 choices in save RAM $7F00 (file 1) / $7F48 (file 2), a part of the battery RAM nothing else uses ($7F00-$7FFE: the
 bank-1 code copy ends at $7EFF); 0 = not rolled yet. A new file clears its 72 bytes (lol_af's new-file branch).
 
@@ -34,6 +34,21 @@ import os
 GEN = os.environ.get("LOL_GEN") == "1"   # the v2 dungeon test: the first 8 caves are generated dungeons
 CLEAR2 = 0xB900                 # bank 2: clear a new file's choices (called from lol_af's new-file branch)
 EXCLUDED = ("H8",)
+LAST = ("H8",)                  # (seeded, 2026-12-01) dealt too, after the rest: H8 the 72nd entrance (STORE + 71, its
+                                # HINT_QS byte the 72nd; lol_uptable's EXTRA and lol_genload's DECK_PTR moved out)
+WOOD = 0x10                     # the wood sword cave's destination (H8's, for now: the deal never moves it)
+
+
+def entrance_rooms(rom, fixed):
+    """The dealt entrances' rooms, STORE's order: every screen with a cave but the four Any roads and H8, then
+    (seeded) H8 last."""
+    OW = 0x18410
+    name = lambda s: "ABCDEFGH"[s // 16] + str(s % 16 + 1)
+    ents = [s for s in range(128) if rom[OW + 0x80 + s] >> 2 and rom[OW + 0x280 + s] >> 6 not in ((2, 3) if fixed else (2,))
+            and rom[OW + 0x80 + s] >> 2 != 0x14 and name(s) not in EXCLUDED]
+    if fixed:
+        ents += [screen(n) for n in LAST]
+    return ents
 ENTS = None                     # (apply) the entrances' rooms, STORE's order
 
 SECRET10, SECRET30, SECRET100 = 0x23, 0x21, 0x22
@@ -167,17 +182,15 @@ def wlist(weights, outs, mask=0x3F):
 
 def apply(rom: bytearray, notes: list) -> None:
     OW = 0x18410
-    ents = [s for s in range(128) if rom[OW + 0x80 + s] >> 2 and rom[OW + 0x280 + s] >> 6 not in ((2, 3) if _F.FIXED else (2,))
-            and rom[OW + 0x80 + s] >> 2 != 0x14]
-    name = lambda s: "ABCDEFGH"[s // 16] + str(s % 16 + 1)
-    ents = [s for s in ents if name(s) not in EXCLUDED]
+    ents = entrance_rooms(rom, _F.FIXED)
     global ENTS
     ENTS = list(ents)
     from collections import Counter
     have = Counter(rom[OW + 0x80 + s] >> 2 for s in ents)
+    name = lambda s: "ABCDEFGH"[s // 16] + str(s % 16 + 1)
     if not GEN:
         assert have == Counter({d: n for d, n in MAX.items()}), sorted(have.items())
-    N = len(ents); assert N == 71 and N <= PER_FILE, N
+    N = len(ents); assert N == 71 + (len(LAST) if _F.FIXED else 0) and N <= PER_FILE, N
     A15 = ents.index(screen("A15"))
 
     # the whirlwind's vanilla tables (this ROM's), the defaults for levels not placed yet
@@ -437,6 +450,9 @@ def clear_code(a: Asm, slot_zp: int) -> None:
         a.b(0xA2, 64, 0xA9, 0x00).label("ec_m").abs(0x9D, 0x7FAD).b(0xCA).br(0x10, "ec_m")   # the hint quotes
         a.b(0xA2, 71).label("ec_q").abs(0x9D, 0x7F48).b(0xCA).br(0x10, "ec_q")   # (and the item deck's next card: $7F8F)
         import lol_fixed
+        if lol_fixed.FIXED:                                                # (seeded: H8's byte; these two moved out)
+            import lol_uptable, lol_genload
+            a.abs(0x8D, lol_uptable.EXTRA).abs(0x8D, lol_genload.DECK_PTR)
         if lol_fixed.UPMIX:                                                # lol_upmix's state
             import lol_upmix
             for at in (lol_upmix.UPDECK, lol_upmix.UPL9, lol_upmix.UFLAGS):

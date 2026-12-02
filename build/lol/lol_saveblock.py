@@ -15,6 +15,13 @@ Kept at once (written straight to save RAM; cleared for a new file):
   $606A  20   lol_odds: the rolls' bytes; byte 17 the seed, 18 the ranks, 19 upgrades UP3
   $7F00  72   lol_entrances: the dealt entrances          $7F48 72  the hint quotes (lol_genload HINT_QS)
              (1.0: the item deck's spots keep their items in the quote bytes of entrances that are not hint caves)
+             Unseeded: 71 entrances, then lol_uptable's EXTRA ($7F47) and the item deck's next card ($7F8F).
+             Seeded (2026-12-01): 72 (H8 the 72nd); EXTRA at $6000 (a byte the game never uses: its "save RAM is
+             good" marks are $6001 and $7FFF), the deck's next card at $6516 (file 2's entry in the game's per-file
+             array at $6515: one file, so nothing reads or writes it).
+  Still free (seeded; nothing reads or writes them with one file): $651F $6520 (files 2-3's $5A marks), $6522 $6523
+  (their $A5 marks), $6526-$6529 (their checksums). Not free: $6513 / $651C-$651D (the menu reads them: file 2-3's
+  "registered" and quest bytes), $6519 / $651A (the menu zeroes them when files 2 / 3 aren't "registered").
   $7F90  16   the whirlwind's tables                       $7FA0 13  the entrances' scratch and RNG
   $7FAD  65   lol_genload: the generated levels' records
   VERSION ($7FF6): 1 once this file has stage 4's saved copies. A file from before (no copies yet) takes its

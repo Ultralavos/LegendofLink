@@ -37,8 +37,11 @@ WAND = 0x065F
 RECORDER = 0x065C
 TRIFORCE = 0x0671
 RING = 0x0662
-EXTRA = 0x7F47                          # (owner 2026-11-25) lol_entrances' spare 72nd byte (cleared for a new file):
-                                        # rows from K7F keep their bits here (lol_upgrades' uget)
+import lol_fixed as _lf0
+# (owner 2026-11-25) rows from K7F keep their bits here (lol_upgrades' uget; cleared for a new file by lol_entrances).
+# Unseeded: lol_entrances' spare 72nd byte $7F47. Seeded (2026-12-01): $6000, a save RAM byte the game never uses
+# (its "save RAM is good" marks are $6001 and $7FFF), so that $7F47 is H8's: the 72nd dealt entrance
+EXTRA = 0x6000 if _lf0.FIXED else 0x7F47
 LINES = 0x6012                          # 8 (owner 2026-11-24): the upgrade caves' lines - 2 bits per place in a
                                         # tier's line (tier_items: 0 not taken, 1-3 the cave), the caves' "bought
                                         # here" bits 4-6 of the last byte (file 3's name; cleared for a new file)

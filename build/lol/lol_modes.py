@@ -46,6 +46,10 @@ TEXTS = {"nosword": ["NO SWORD FOR YOU!", "BOMB BEHIND THE FAIRY"],
 def track(a):
     """lol_entrances' roll entry (bank 6), an entrance found (X kept): count a new room while neither mode is on."""
     a.label("md_track").abs(0xAD, SWL).abs(0x0D, HARD).br(0xD0, "md_tr")
+    import lol_fixed
+    if lol_fixed.FIXED:                 # (seeded: the wood sword cave is a dealt entrance too, and never counts; one
+        import lol_entrances as E       #  file, so X is its STORE index)
+        a.abs(0xBD, E.STORE).b(0xC9, E.WOOD).br(0xF0, "md_tr")
     a.abs(0xAC, NCAVE).b(0xC0, NROOMS).br(0xB0, "md_tr")
     a.b(0xA5, 0xEB)
     a.label("md_tl").b(0x88).br(0x30, "md_new").abs(0xD9, CROOMS).br(0xF0, "md_tr").br(0xD0, "md_tl")
