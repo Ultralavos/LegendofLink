@@ -162,7 +162,9 @@ def bribe_code(rom):
 
 _CODE = {}
 
-GIBDO, RUSH_SPEED, GIBDO_SPEED = 0x30, 0x70, 0x28   # (owner 2026-12-01) the rope's charge ($60) one step faster
+import lol_fixed as _LFX
+GIBDO, RUSH_SPEED, GIBDO_SPEED = 0x30, (0x60 if _LFX.FIXED else 0x70), 0x28   # (owner 2026-12-01) the rope's charge ($60); (later that day: a step
+                                                    #  slower than $70, Jewelry Breakers too)
 RUSH_DIR = 0x03F8                       # per slot: the direction a rush started in (the rope's own use of it)
 JSLOT = 0x0142                          # (stack page, unused) a Jewelry Breaker's slot just blown (0: none; $80: a
                                         # Sword-Eater's)
@@ -176,7 +178,9 @@ PRIME = 0x015D                          # (the decoder's scratch) a Sword-Eater 
                                         # its touch next frame is the explosion (lol_enemies2's harm)         # (the decoder's scratch, unused in play) per slot: a Sword-Eater set up
 KEESE, KEESE2, ZOL, GEL, GEL2 = 0x1B, 0x1D, 0x13, 0x14, 0x15   # (owner 2026-12-01) leveled: the blue and black
 # keese (not the Vires' red), Zols, the Gels a Zol splits into ($14: they become Zols) and the rooms' own ($15)
-KEESE_CAP, GEL_TIME, ZOL_REGEN, XP_KEESE = 7, 90, 15, 7
+KEESE_CAP, GEL_TIME, ZOL_REGEN, XP_KEESE = 7, (240 if _LFX.FIXED else 90), 15, 7   # (owner 2026-12-01, seeded:
+                                        #  a split Gel waits 4 seconds)
+GEL_N = GEL_TIME // 2 if _LFX.FIXED else GEL_TIME                   # (its count: every other frame, so it stays below MARK's $A5-$BF marks)
 NOXP_TYPE = 0x4E                        # past lol_build's XP table: no XP; not one the death code skips counting
 
 
@@ -270,8 +274,11 @@ def gibdo_code(rom):
         k.label("z_nj2").abs(0x4C, "kz_nj")
         k.label("z_o2").abs(0x4C, "kz_o")
         k.label("g_4").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).br(0xF0, "g4_n")
-        k.b(0xC9, GEL_TIME + 1).br(0xB0, "g4_n").b(0xC9, 0x01).br(0xD0, "g4_c").b(0xA9, ZHALF).abs(0x9D, 0x0485)
-        k.label("g4_c").abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, GEL_TIME + 1).br(0x90, "z_o2")
+        k.b(0xC9, GEL_N + 1).br(0xB0, "g4_n").b(0xC9, 0x01).br(0xD0, "g4_c").b(0xA9, ZHALF).abs(0x9D, 0x0485)
+        k.label("g4_c")
+        if _LFX.FIXED:
+            k.b(0xA5, 0x15, 0x4A).br(0xB0, "z_o2")                              # (odd frames: no count)
+        k.abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, GEL_N + 1).br(0x90, "z_o2")
         k.b(0xA9, ZOL).abs(0x9D, 0x034F).b(0xA9, ZHALF).abs(0x9D, 0x0485).b(0xA9, 0xB0).abs(0x9D, MARK)
         k.b(0xA9, 0x00, 0x95, 0xAC)                                             # (a Zol's state: 0, walking; 2 splits)
         k.br(0xF0, "z_o2")
