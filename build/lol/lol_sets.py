@@ -171,8 +171,10 @@ def _pieces(cells):
 def _segments(n, rng):
     """(owner 2026-12-01, seeded) a shape's pieces: most whole, some in 2 or 3 (each at least 5 rooms), joined in
     the game by transport stairs."""
-    import lol_fixed
+    import lol_fixed, os
     k = rng.choices((1, 2, 3), (6, 3, 1))[0] if lol_fixed.FIXED else 1
+    if os.environ.get("LOL_SEGMENTS") != "1":    # (the page's "Segmented levels", off by default)
+        k = 1
     k = max(1, min(k, n // 5))
     parts = [n // k] * k
     for j in range(n - sum(parts)):

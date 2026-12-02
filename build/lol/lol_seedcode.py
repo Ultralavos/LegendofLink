@@ -14,7 +14,7 @@ import hashlib
 import os
 from lol_af import Asm, BANK, place, patch
 
-VERSION = "A.016"
+VERSION = "A.017"
 STAGE = "ALPHA" if VERSION.startswith("A.") else "BETA"   # (owner 2026-12-01: the /alpha/ page's builds are A.001, A.002, ...)
 TITLE_ROWS = {0x2240: "LEGEND OF LINK", 0x2260: STAGE + " " + VERSION}   # (24 free columns: 4-27)
 SEED_ROW = 0x2280                     # PUSH START BUTTON's (22 free columns: 6-27)

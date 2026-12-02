@@ -125,6 +125,10 @@
       more maps, each a Legend of Link grid or a third quest's 1-6 grid. (Unseeded Mixed: each level from any set, the
       shrines Legend of Link maps or random shapes.)</p>
 
+    <label class="check"><input id="segments" type="checkbox"> Segmented levels</label>
+    <p class="hint">Random shapes (and Chaos / Mixed's random grids): a level may come in two or three separate pieces,
+      joined by transport stairs. Shrines are always in one piece. Off: every shape is one piece.</p>
+
     <!-- (owner 2026-11-25) no mode choice for now: always normal; the secret modes can still be found in the game -->
     <input type="hidden" id="start" value="normal">
 
@@ -196,6 +200,6 @@ for (const b of document.querySelectorAll(".tabs button")) {
   });
 }
 </script>
-<script src="app.js?v=A.016"></script>
+<script src="app.js?v=A.017"></script>
 </body>
 </html>
