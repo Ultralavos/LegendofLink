@@ -24,7 +24,11 @@ AT = 0x70                                       # HVE: 8 containers
 COLORS = (0x14, 0x24, 0x34)
 EVERY = 120
 MINI_HP = 0xA0
-DGR, BT, LASTF, SPL, DGK, DGT, PNT = 0x6092, 0x6093, 0x6094, 0x6095, 0x6096, 0x6098, 0x6099
+import lol_fixed as _LF
+if _LF.FIXED:                                   # (seeded, 2026-12-01) $6092-$6099 are file 1's saved room flags (A1-A8):
+    DGR, BT, LASTF, SPL, DGK, DGT, PNT = 0x6520, 0x6522, 0x6523, 0x6526, 0x6527, 0x6528, 0x6529   # a reset after a
+else:                                           # fight wrote these into A1-A8. Now spare save RAM (lol_saveblock)
+    DGR, BT, LASTF, SPL, DGK, DGT, PNT = 0x6092, 0x6093, 0x6094, 0x6095, 0x6096, 0x6098, 0x6099
 FLUTE_T = 0x3C                                  # FluteTimer: the objects wait while it runs
 BLUE_AT = 0x90                                  # the single: blue with the dodongos (lol_dodongo HC_AT)
 BLUE = (0x02, 0x22, 0x30)

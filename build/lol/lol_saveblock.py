@@ -20,8 +20,9 @@ Kept at once (written straight to save RAM; cleared for a new file):
              good" marks are $6001 and $7FFF), the deck's next card at $6516 (file 2's entry in the game's per-file
              array at $6515: one file, so nothing reads or writes it).
   $651F: lol_upmix's UFLAGS (seeded, 2026-12-01; was $651A).
-  Still free (seeded; nothing reads or writes them with one file): $6520 (file 3's $5A mark), $6522 $6523
-  (their $A5 marks), $6526-$6529 (their checksums). Not free: $6513 / $651C-$651D (the menu reads them: file 2-3's
+  $6520 $6522 $6523 $6526-$6529: lol_digdogger's RAM (seeded, 2026-12-01; was $6092-$6099, file 1's saved room
+  flags). (Files 2-3's marks and checksums: nothing reads or writes them with one file.)
+  No spare bytes are left in $6512-$652F. Not free: $6513 / $651C-$651D (the menu reads them: file 2-3's
   "registered" and quest bytes), $6519 / $651A (the menu zeroes them when files 2 / 3 aren't "registered").
   $7F90  16   the whirlwind's tables                       $7FA0 13  the entrances' scratch and RNG
   $7FAD  65   lol_genload: the generated levels' records

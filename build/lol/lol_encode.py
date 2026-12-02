@@ -44,14 +44,27 @@ def apply(rom: bytearray, notes: list) -> None:
     base = BANK(6) - 0x8000
     key = _key(bytes(rom[base + LO:base + HI]))
 
-    def dec(o):
+    def dec(o, dy_at=None, key_at=None):
+        """The decoder, its key and dy in one piece; or (dy_at given) without dy, or (key_at given) dy alone,
+        reading the key at key_at."""
         a = Asm(o)
+        if key_at is not None:
+            a.labels["key"] = key_at
+            _dy(a)
+            return a
         a.label("dec").b(0xA5, 0x01, 0xC9, LO >> 8).br(0x90, "pl").b(0xC9, HI >> 8).br(0x90, "en").br(0xD0, "pl")
         a.b(0xA5, 0x00, 0xC9, HI & 0xFF).br(0xB0, "pl")
         a.label("en").b(0x8A, 0x48, 0xA5, 0x01, 0x0A, 0x0A, 0x0A, 0x45, 0x00, 0x29, 0x3F, 0xAA)
         a.b(0xB1, 0x00).abs(0x5D, "key").b(0x91, 0x02, 0x68, 0xAA, 0x60)
         a.label("pl").b(0xB1, 0x00, 0x91, 0x02, 0x60)
         a.label("key").b(*key)
+        if dy_at is not None:
+            a.labels["dy"] = dy_at
+        else:
+            _dy(a)
+        return a
+
+    def _dy(a):
         # dy: LDA ($00),Y decoded / STA INFO,Y (lol_genload's palette copy from a level's info: Y not 0). X kept;
         # $0C / $0D scratch (lol_genload saves $00-$0F around it)
         a.label("dy").b(0x86, 0x0D, 0x98, 0x18, 0x65, 0x00, 0x85, 0x0C, 0xA5, 0x01, 0x69, 0x00)
@@ -60,11 +73,21 @@ def apply(rom: bytearray, notes: list) -> None:
         a.label("de").b(0x0A, 0x0A, 0x0A, 0x45, 0x0C, 0x29, 0x3F, 0xAA, 0xB1, 0x00).abs(0x5D, "key").abs(0x4C, "ds")
         a.label("dp").b(0xB1, 0x00)
         a.label("ds").abs(0x99, INFO).b(0xA6, 0x0D, 0x60)
-        return a
     n = len(dec(0xA000).bytes())
     from lol_newups import best_in
-    at = best_in(rom, 6, n, 0x9D00, 0xBE00)            # (last: any room left; never in the encoded range)
-    d = dec(at)
+    try:
+        at = best_in(rom, 6, n, 0x9D00, 0xBE00)        # (last: any room left; never in the encoded range)
+        d = dec(at)
+    except AssertionError:                             # (2026-12-01: no room for one piece - Race Rom with the
+        n2 = len(dec(0xA000, key_at=0xA000).bytes())   #  Upgrade mix: dy on its own, then the rest)
+        dy_at = best_in(rom, 6, n2, 0x9D00, 0xBE00)
+        rom[base + dy_at:base + dy_at + n2] = bytes(n2)    # (held while the rest finds its room)
+        at = best_in(rom, 6, len(dec(0xA000, dy_at=0xA000).bytes()), 0x9D00, 0xBE00)
+        d = dec(at, dy_at=dy_at)
+        y = dec(dy_at, key_at=d.labels["key"])
+        assert not (LO <= dy_at < HI)
+        rom[base + dy_at:base + dy_at + n2] = y.bytes()
+        n = len(d.bytes())
     assert d.labels["key"] - at == KEY_AT
     assert not (LO <= at < HI)
     rom[base + at:base + at + n] = d.bytes()
