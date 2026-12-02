@@ -13,4 +13,11 @@ until seed 900900555 testing is done.
 3. **Race Rom + Upgrade mix failed to build** ("no 161 bytes free in bank 6", `lol_encode`). Alpha: when the decoder
    doesn't fit in one piece, its palette-copy part (`dy`) goes in a run of its own.
 
+4. **Lanmolas froze the game in barred layouts** (a walled-off pocket, e.g. the zig-zag room: they hunt for a way
+   out forever). Alpha A.023 (seeded, `lol_genload`'s decoder): ZORA's `LANMOLA_BAD_LAYOUTS` - an ordinary room's
+   pick skips Lanmola entries there, and a boss room's Lanmolas give way to its other bosses. Check whether test
+   and live can place Lanmolas the same way.
+5. **Re-formed Zols drew as half a green Zol** (they kept the Gel's `$04BF` attribute). Alpha A.023: the Zol's own
+   attribute (`$FAEF + $13`) when a Gel becomes a Zol.
+
 Held, as before: the bug 10 fix (in a stash) for the test site, after seed 900900555 testing.

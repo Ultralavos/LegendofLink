@@ -581,6 +581,9 @@ def decoder(groups, ptr_table, maps, info):
     a.label("en_rt").abs(0x20, "prng").b(0x29, 0x3F)
     a.b(0xA4, 0x0A).abs(0xD9, "glen").br(0xB0, "en_rt")
     a.b(0x18).abs(0x79, "gofs").b(0xA8)
+    if lol_fixed.FIXED:     # (2026-12-01) no Lanmolas in ZORA's barred layouts (a pocket there: they hunt for a way
+        a.abs(0xB9, "glan").br(0xF0, "en_lk").abs(0x20, "lnb").br(0xB0, "en_rt")   #  out forever - the game hangs)
+        a.label("en_lk")
     a.abs(0xAD, S_CLS).b(0xC9, 0x02).br(0xD0, "en_ok").abs(0xB9, "gtrap").br(0xD0, "en_rt")
     a.label("en_ok").abs(0xCE, S_RT).br(0xF0, "en_acc")
     a.abs(0xB9, "gid").abs(0xCD, L1).br(0xF0, "en_rt").abs(0xCD, L2).br(0xF0, "en_rt").abs(0xCD, L3).br(0xF0, "en_rt")
@@ -738,7 +741,10 @@ def decoder(groups, ptr_table, maps, info):
     a.label("en_x1").abs(0x20, "prng").b(0x29, 0x03).br(0xD0, "en_xn")
     a.b(0xA4, 0x0A).abs(0xB9, "lanok").br(0xF0, "en_dd").abs(0xAD, S_G).br(0xF0, "en_ln")
     a.abs(0x20, "prng").b(0x29, 0x01).br(0xF0, "en_dd")
-    a.label("en_ln").abs(0x20, "prng").b(0x29, 0x01, 0x18, 0x69, 0x3A).abs(0x4C, "en_b2")
+    a.label("en_ln")
+    if lol_fixed.FIXED:                                                       # (not in a barred layout either)
+        a.abs(0x20, "lnb").br(0xB0, "en_dd")
+    a.abs(0x20, "prng").b(0x29, 0x01, 0x18, 0x69, 0x3A).abs(0x4C, "en_b2")
     a.label("en_dd").abs(0xAD, S_G).br(0xF0, "en_xn").b(0xA9, 0x31).abs(0x4C, "en_b2")
     a.label("en_xn").abs(0x4C, "en_b1n")
     a.label("bxmin").b(0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 1, 1, 1, 1, 1, 1)
@@ -773,17 +779,38 @@ def decoder(groups, ptr_table, maps, info):
     a.label("shq").b(0x48, 0x29, 0xE0, 0xC9, 0xE0).br(0xD0, "sq1").b(0xA0, 0x01)
     a.label("sq1").b(0x68, 0x29, 0x1C, 0xC9, 0x1C).br(0xD0, "sq2").b(0xA0, 0x01)
     a.label("sq2").b(0x60)
-    glen, gofs, gid, gcnt, gtrap = [], [], [], [], []
+    glen, gofs, gid, gcnt, gtrap, glan = [], [], [], [], [], []
+    b5, la = BANK(5), 0x873F
+    import lol_mixgroups
+    rom_for_lan = lol_mixgroups.source() if lol_fixed.FIXED else None   # (the mixed lists, as enemy_groups reads)
+    def _lan(m):
+        if m in (0x3A, 0x3B):
+            return 1
+        if m >= 0x62:
+            o = BANK(5) + (rom_for_lan[b5 + la - 0x8000 + 2 * (m - 0x62)] |
+                           rom_for_lan[b5 + la - 0x8000 + 2 * (m - 0x62) + 1] << 8) - 0x8000
+            return 1 if any(t in (0x3A, 0x3B) for t in rom_for_lan[o:o + 8]) else 0
+        return 0
     for ent in groups:
         gofs.append(len(gid)); glen.append(min(64, len(ent)))
         for m, cidx, trap in ent[:64]:
             gid.append(m); gcnt.append(cidx << 6); gtrap.append(1 if trap else 0)
+            glan.append(_lan(m) if lol_fixed.FIXED else 0)
     assert len(gid) < 256
     a.label("glen").b(*glen)
     a.label("gofs").b(*gofs)
     a.label("gid").b(*gid)
     a.label("gcnt").b(*gcnt)
     a.label("gtrap").b(*gtrap)
+    if lol_fixed.FIXED:
+        # (2026-12-01) glan: the entry holds Lanmolas (or a mixed list with them); lanbad: ZORA's barred layouts for
+        # them (SH-ENEMY-04); lnb: carry set if this room's layout (S_LAY) is one (Y kept)
+        from zora.generate.shapes.tables import LANMOLA_BAD_LAYOUTS
+        bad = {int(x) & 0x3F for x in LANMOLA_BAD_LAYOUTS}
+        a.label("glan").b(*glan)
+        a.label("lanbad").b(*[1 if i in bad else 0 for i in range(64)])
+        a.label("lnb").b(0x98, 0x48).abs(0xAD, S_LAY).b(0x29, 0x3F, 0xA8).abs(0xB9, "lanbad")
+        a.b(0xC9, 0x01, 0x68, 0xA8, 0x60)
     if V10.ON:
         out_ = build_variants()[1]
         tabs = []

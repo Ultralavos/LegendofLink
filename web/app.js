@@ -24,7 +24,7 @@ const TUNIC_CHOICES = [["", "From your ROM"], ["29", "Green"], ["1A", "Dark gree
   ["21", "Sky blue"], ["32", "Light blue"], ["12", "Blue"], ["02", "Navy"], ["13", "Purple"], ["24", "Violet"],
   ["25", "Pink"], ["14", "Magenta"], ["16", "Red"], ["06", "Dark red"], ["27", "Orange"], ["17", "Brown"],
   ["28", "Gold"], ["38", "Yellow"], ["30", "White"], ["10", "Grey"], ["00", "Dark grey"], ["0F", "Black"]];
-const VERSION = "A.022";   // (owner: Alpha A.022, bumped with every change set; lol_seedcode.VERSION shows it on the title)
+const VERSION = "A.023";   // (owner: Alpha A.023, bumped with every change set; lol_seedcode.VERSION shows it on the title)
 
 const $ = (id) => document.getElementById(id);
 const NES_PALETTE = [   // (ZORA's page's)
@@ -151,7 +151,7 @@ worker.onmessage = (ev) => {
   else if (m.type === "error") { status("Something went wrong: " + m.text, true); refresh(); }
   else if (m.type === "result") {
     const seed = $("seed").value.trim() || "free";
-    const name = `LegendOfLink-v${VERSION}-${$("dset").value}-${$("start").value}${$("mix").checked ? "-mix" : ""}${$("upmix").checked ? "-upmix" : ""}${$("segments").checked ? "-seg" : ""}${$("woodsword").checked ? "-ws" : ""}${$("startscreen").value !== "h8" ? "-st" + $("startscreen").value : ""}${["ehp", "elv", "bhp", "blv"].map((k) => $(k).value !== "0" ? `-${k}${$(k).value}` : "").join("")}${$("unseeded").checked ? "-unseeded" : ""}-${seed}`;
+    const name = `LegendOfLink-v${VERSION}-${$("dset").value}-${$("start").value}${$("mix").checked ? "-mix" : ""}${$("upmix").checked ? "-upmix" : ""}${$("race").checked ? "-race" : ""}${$("segments").checked ? "-seg" : ""}${$("woodsword").checked ? "-ws" : ""}${$("startscreen").value !== "h8" ? "-st" + $("startscreen").value : ""}${["ehp", "elv", "bhp", "blv"].map((k) => $(k).value !== "0" ? `-${k}${$(k).value}` : "").join("")}${$("unseeded").checked ? "-unseeded" : ""}-${seed}`;
     const link = (id, data, ext) => {
       const a = $(id); a.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
       a.download = `${name}.${ext}`;

@@ -280,6 +280,8 @@ def gibdo_code(rom):
             k.b(0xA5, 0x15, 0x4A).br(0xB0, "z_o2")                              # (odd frames: no count)
         k.abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, GEL_N + 1).br(0x90, "z_o2")
         k.b(0xA9, ZOL).abs(0x9D, 0x034F).b(0xA9, ZHALF).abs(0x9D, 0x0485).b(0xA9, 0xB0).abs(0x9D, MARK)
+        if _LFX.FIXED:      # (2026-12-01) and a Zol's drawing ($04BF: the type's attribute, $FAEF; a Gel's is 8 px wide
+            k.abs(0xAD, 0xFAEF + ZOL).abs(0x9D, 0x04BF)                       #  in its own colors: half a green Zol)
         k.b(0xA9, 0x00, 0x95, 0xAC)                                             # (a Zol's state: 0, walking; 2 splits)
         k.br(0xF0, "z_o2")
         k.label("g4_n").b(0xA9, 0x01).abs(0x9D, MARK).br(0xD0, "z_o2")
