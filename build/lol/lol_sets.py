@@ -55,7 +55,7 @@ def plan_sizes_v10(rng):
     5-7 (12-22), grid 4 6-8 (12-14: the shrines'); each grid keeps the free squares its cellars need."""
     while True:
         n = {3: 3, 1: rng.randint(4, 6), 2: rng.randint(5, 7), 4: rng.randint(6, 8)}
-        rr = {3: (30, 40), 1: (15, 30), 2: (12, 22), 4: (12, 14)}
+        rr = {3: (30, 40), 1: (15, 35), 2: (12, 22), 4: (12, 14)}   # (owner 2026-12-01: grid 1 15-35)
         sizes = {g: [rng.randint(*rr[g]) for _ in range(n[g])] for g in (4, 2, 1, 3)}
         sizes[4].sort()
         pools = {4: [], 2: [], 1: [], 3: ["L9"]}
@@ -66,7 +66,7 @@ def plan_sizes_v10(rng):
 # The owner's order (2026-11-24): each level takes one shape, at random among those left that it may use (its
 # grids and its size range). The shrines take the four smallest of the 8-shape grid.
 # (owner 2026-12-01) the shrines first - the four smallest shapes in one piece (shrines are never in pieces) - then
-# levels 9 down to 1
+# levels 9 down to 1, each by its size range alone (the grids listed are no longer used)
 ORDER = (("SH", (4,)), ("L9", (3,)), ("L8", (1, 3)), ("L7", (1, 3)), ("L6", (2, 1, 3)), ("L5", (2, 1)),
          ("L4", (2, 1)), ("L3", (4, 2)), ("L2", (4, 2)), ("L1", (4, 2)))
 SIZE_OF = {"L9": "L9", "L8": "L68", "L7": "L68", "L6": "L68", "L5": "L45", "L4": "L45",
@@ -77,9 +77,9 @@ def assign(shapes, rng):
     """shapes: [(grid, name, rooms, pieces)] -> {name: level class}, in the owner's order."""
     left = list(shapes)
     out = {}
-    for cls, grids in ORDER:
+    for cls, grids in ORDER:            # (owner 2026-12-01: by size alone, any grid)
         if cls == "SH":
-            small = sorted((s for s in left if s[0] == 4 and s[3] == 1), key=lambda s: (s[2], s[1]))[:4]
+            small = sorted((s for s in left if s[3] == 1), key=lambda s: (s[2], s[1]))[:4]
             if len(small) < 4:
                 return None
             rng.shuffle(small)
@@ -88,7 +88,7 @@ def assign(shapes, rng):
                 left.remove(s)
             continue
         lo, hi = RANGES[SIZE_OF[cls]]
-        can = [s for s in left if s[0] in grids and lo <= s[2] <= hi]
+        can = [s for s in left if lo <= s[2] <= hi]
         if not can:
             return None
         s = rng.choice(can)
@@ -255,24 +255,38 @@ def shapes_set(seed):
         hs = lol_hshrine.CELLS if lol_hshrine.ACTIVE else ()
         if hs and sum(sizes[4]) + len(hs) + free_needed(sizes[4], pools[4]) > ROWS * COLS - 6:
             continue
+        grids = {}
         for gi in (1, 2, 3, 4):
             grid = make_grid(sizes[gi], rng, pools[gi], pre=hs if gi == 4 else ())
             if grid is None:
                 ok = False
                 break
-            rows = ["".join("*" if grid[r * COLS + c] == -3 else "." if grid[r * COLS + c] < 0 else
-                            LETTERS[grid[r * COLS + c]] for c in range(COLS)) for r in range(ROWS)]
+            grids[gi] = grid
             names = {}
             for i, n in enumerate(sizes[gi]):
                 k += 1
                 names[LETTERS[i]] = f"Shape {k}"
                 mine = [c for c in range(ROWS * COLS) if grid[c] == i]
                 shapes.append((gi, f"Shape {k}", len(mine), _pieces(mine)))   # (rooms given up: fewer)
-            out[gi] = {"rows": rows, "names": names, "classes": {}}
+            out[gi] = {"names": names, "classes": {}}
         if not ok:
             continue
         got = assign(shapes, rng)
         if got is None:
+            continue
+        # (owner 2026-12-01) picked by size alone, so each grid's cellars checked now: short of free squares, its
+        # largest shape gives up rooms
+        for gi in (1, 2, 3, 4):
+            grid = grids[gi]
+            letter = {nm: LETTERS.index(L) for L, nm in out[gi]["names"].items()}
+            des = [(nm, got[nm], [c for c in range(ROWS * COLS) if grid[c] == letter[nm]])
+                   for nm in out[gi]["names"].values() if nm in got]
+            if not _take_rooms(grid, sizes[gi], need(des), rng):
+                ok = False
+                break
+            out[gi]["rows"] = ["".join("*" if grid[r * COLS + c] == -3 else "." if grid[r * COLS + c] < 0 else
+                                       LETTERS[grid[r * COLS + c]] for c in range(COLS)) for r in range(ROWS)]
+        if not ok:
             continue
         for gi, nm, _, _ in shapes:
             out[gi]["classes"][nm] = (got[nm],) if nm in got else ()
