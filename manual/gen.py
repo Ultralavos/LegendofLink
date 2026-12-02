@@ -220,7 +220,7 @@ P(f'''<section class="page"><h1 class="band">EXPERIENCE AND LEVELS</h1>
 
 # ---------------- enemies
 P(f'''<section class="page"><h1 class="band">ENEMIES THAT GROW WITH YOU</h1>
-<p>Enemies watch Link's heart containers. When he reaches these, they change. In Hard mode they change 3 hearts sooner. His gear counts too: the <b>blue ring</b> and the <b>white sword</b> each make them change 1 heart sooner, the <b>red ring</b> and the <b>magical sword</b> 2.</p>
+<p>Enemies watch Link's heart containers. When he reaches these, they change. In Hard mode they change 3 hearts sooner. His gear counts too: the <b>blue ring</b> and the <b>white sword</b> each make them change 1 heart sooner, the <b>red ring</b> and the <b>magical sword</b> 2. The build page's level-up settings can move each enemy's and boss's change by up to 2 or 4 hearts (never below 3 or above 16), and its health settings change how many hits each one takes; the table is for Normal.</p>
 <table class="grid lvl">
 <tr><th>Hearts</th><th>Enemies</th></tr>
 <tr><td>6</td><td>Ropes, Stalfos</td></tr>

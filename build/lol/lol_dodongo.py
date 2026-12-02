@@ -10,7 +10,8 @@ bytes in banks 2 and 4): LDY #0 / BIT (turned) or LDY #1 (the bomb), switch to b
 switch back to bank 4."""
 from lol_af import Asm, place, patch, BANK
 
-HC_AT = 0x90                                   # HeartValues >= $90: 10 containers
+import lol_fixed as _LF0
+HC_AT = _LF0.lvl("dodongo", 0x90)                                   # HeartValues >= $90: 10 containers
 HVE = 0x016F                            # lol_build: the containers enemies level up by (HeartValues; hard mode + 3)
 BOMB_TYPE = 0x29
 TRAMP = 0xBD46                                 # banks 2 and 4: free

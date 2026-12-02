@@ -27,10 +27,10 @@ import lol_fixed as _fx
 import lol_fixed as _lfx
 BROWN_AT, BLUE_AQ_AT = _lfx.LV["brown"], _lfx.LV["aqua"]   # HeartValues: 9 / 10 containers (seeded: 8 / 12)
 HVE = 0x016F                            # lol_build: the containers enemies level up by (HeartValues; hard mode + 3)
-BROWN_HP, BROWN_SPEED, BROWN_DMG, RED_DMG = 0xA0, 0x30, 2, 1
-BLUE_AQ_HP = 0x80
-MOBLIN_AT, OCTOROK_AT = 0x70, _lfx.LV["octorok"]   # HVE: red moblins level up at 8 containers, red octoroks at 10 (seeded: 8)
-RED_GLEEOK_AT = 0xB0                    # HVE: Gleeok turns red at 12 containers (lol_gleeok)
+BROWN_HP, BROWN_SPEED, BROWN_DMG, RED_DMG = _lfx.hp(0x0B, 0xA0), 0x30, 2, 1   # (hp / lvl: the page's enemy and
+BLUE_AQ_HP = _lfx.hp(0x3D, 0x80)                                               #  boss settings, lol_fixed)
+MOBLIN_AT, OCTOROK_AT = _lfx.lvl("moblin", 0x70), _lfx.LV["octorok"]   # HVE: red moblins level up at 8 containers, red octoroks at 10 (seeded: 8)
+RED_GLEEOK_AT = _lfx.lvl("gleeok", 0xB0)                    # HVE: Gleeok turns red at 12 containers (lol_gleeok)
 PALT = 0x76DF                           # WRAM: the sprite frames' palettes (bank 1); red moblin's 4 from 23, red octorok's 6
 MOBLIN_FRAMES, OCTOROK_FRAMES = 23, 27  # from 27 (both octorok speeds share them)
 OCTOROK_PAL = (0x02, 0x82, 0x02, 0x02, 0x82, 0x02)   # (vanilla: palette 2; bit 7 the vertical flip)
@@ -47,7 +47,7 @@ BOMB = 0x29
 # 4 hearts on contact, 15 XP; its boomerang doesn't hurt Link but stuns him (STUN frames of no input: lol_upgrades'
 # frame hook), and DELAY frames after that the goriya charges at him (2 px a frame, straight, until a wall,
 # the room's edge, 16 px past Link or MAX frames)
-CHARGER_AT, CHARGER_HP, CHARGER_DMG = 0xB0, 0x60, 4
+CHARGER_AT, CHARGER_HP, CHARGER_DMG = _lfx.lvl("goriya", 0xB0), _lfx.hp(0x05, 0x60), 4
 STUN, CHG, CSLOT, CTIME = 0x01B1, 0x01B2, 0x01B3, 0x01B4
 THD = 0x01B6                            # lol_heavy's: the Thorn Bracelet's hit
 from lol_uptable import THORN   # (stack page, unused): stun left, charge delay, the
@@ -365,13 +365,13 @@ def apply(rom: bytearray, notes: list) -> None:
         a.abs(0xAD, PAL1 + k).abs(0x8D, t)
     a.abs(0x4C, "i_set")
     # blue pols voice (lol_newups, 10+ containers): 5 health
-    a.label("i_ot").b(0xC9, 0x16).br(0xD0, "i_mb").abs(0xAD, HVE).b(0xC9, 0x90).br(0x90, "i_back")
-    a.b(0xA9, 0x50).abs(0x9D, 0x0485)
+    a.label("i_ot").b(0xC9, 0x16).br(0xD0, "i_mb").abs(0xAD, HVE).b(0xC9, _lfx.lvl("pols", 0x90)).br(0x90, "i_back")
+    a.b(0xA9, _lfx.hp(0x16, 0x50)).abs(0x9D, 0x0485)
     a.label("i_back").b(0x60)
     # red moblin ($04) at 8+ (HVE $70): 6 health, 2 hearts on contact, blue (its 4 frames' sprite palette 1);
     # below: half a heart, red (palette 2). (The damage and palette tables are WRAM: set both ways.)
     a.label("i_mb").b(0xC9, 0x04).br(0xD0, "i_oc").b(0xA0, 0x80, 0xA9, 0x02, 0x48).abs(0xAD, HVE).b(0xC9, MOBLIN_AT)
-    a.br(0x90, "i_mn").b(0x68, 0xA9, 0x60).abs(0x9D, 0x0485).b(0xA0, 0x02, 0xA9, 0x01, 0x48)
+    a.br(0x90, "i_mn").b(0x68, 0xA9, _lfx.hp(0x04, 0x60)).abs(0x9D, 0x0485).b(0xA0, 0x02, 0xA9, 0x01, 0x48)
     a.label("i_mn").abs(0x8C, DMG + 0x04).b(0x68)
     for f in range(4):
         a.abs(0x8D, PALT + MOBLIN_FRAMES + f)
@@ -380,7 +380,7 @@ def apply(rom: bytearray, notes: list) -> None:
     a.label("i_oc").b(0xC9, 0x07).br(0xF0, "oc").b(0xC9, 0x08).br(0xF0, "oc").abs(0x4C, GO["i_go"])
     a.label("oc").abs(0xAD, HVE).b(0xC9, OCTOROK_AT).br(0xB0, "oc_u").b(0xA0, 0x05)
     a.label("oc_v").abs(0xB9, "ocpv").abs(0x99, PALT + OCTOROK_FRAMES).b(0x88).br(0x10, "oc_v").b(0x60)
-    a.label("oc_u").b(0xA9, 0x40).abs(0x9D, 0x0485).b(0xA0, 0x05)
+    a.label("oc_u").b(0xA9, _lfx.hp(0x07, 0x40)).abs(0x9D, 0x0485).b(0xA0, 0x05)
     a.label("oc_w").abs(0xB9, "ocpu").abs(0x99, PALT + OCTOROK_FRAMES).b(0x88).br(0x10, "oc_w").b(0x60)
     a.label("ocpv").b(*OCTOROK_PAL)
     a.label("ocpu").b(*[(v & 0x80) | 3 for v in OCTOROK_PAL])

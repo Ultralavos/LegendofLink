@@ -285,8 +285,8 @@ def main():
     # (HVE: the containers enemies level up by) the levelled-up enemies' values, else the table's
     LV = _lfx.LV
     ups = [(0x0B, LV["brown"], XP_BROWN), (0x3D, LV["aqua"], XP_BLUE_AQUA), (0x16, LV["pols"], XP_BLUE_POLS),
-           (0x04, 0x70, XP_BLUE_MOBLIN), (0x07, LV["octorok"], XP_BOMB_OCTOROK), (0x08, LV["octorok"], XP_BOMB_OCTOROK),
-           (0x05, 0xB0, XP_CHARGER), (0x24, LV["bomber"], XP_BOMBER)]
+           (0x04, _lfx.lvl("moblin", 0x70), XP_BLUE_MOBLIN), (0x07, LV["octorok"], XP_BOMB_OCTOROK), (0x08, LV["octorok"], XP_BOMB_OCTOROK),
+           (0x05, _lfx.lvl("goriya", 0xB0), XP_CHARGER), (0x24, LV["bomber"], XP_BOMBER)]
     special = b""
     if _lfx.FIXED:                                       # (owner 2026-12-01, seeded: no Goriya Chargers for now)
         ups = [u for u in ups if u[0] != 0x05]
@@ -444,6 +444,7 @@ def main():
         lol_genload.finish(rom)                   # (last: the fixed bank's copy)
     import lol_mixgroups
     lol_mixgroups.apply(rom, notes)               # the page's Mix enemy groups (after everything: LoL's bytes win)
+    _lfx.scale_health(rom, notes)                 # (seeded: the page's enemy / boss health; after the mix)
     import lol_start
     lol_start.apply(rom, notes)                   # (seeded: the page's Start screen; after Mix enemy groups: its
                                                   #  start screen has no enemies whatever the mix gave it)

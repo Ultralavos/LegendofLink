@@ -129,6 +129,33 @@
     <p class="hint">Random shapes (and Chaos / Mixed's random grids): a level may come in two or three separate pieces,
       joined by transport stairs. Shrines are always in one piece. Off: every shape is one piece.</p>
 
+    <label for="ehp">Enemy health</label>
+    <select id="ehp">
+      <option value="0">Normal</option>
+      <option value="2">+/- 2</option>
+      <option value="4">+/- 4</option>
+    </select>
+    <label for="elv">Enemy level-ups</label>
+    <select id="elv">
+      <option value="0">Normal</option>
+      <option value="2">+/- 2</option>
+      <option value="4">+/- 4</option>
+    </select>
+    <label for="bhp">Boss health</label>
+    <select id="bhp">
+      <option value="0">Normal</option>
+      <option value="2">+/- 2</option>
+      <option value="4">+/- 4</option>
+    </select>
+    <label for="blv">Boss level-ups</label>
+    <select id="blv">
+      <option value="0">Normal</option>
+      <option value="2">+/- 2</option>
+      <option value="4">+/- 4</option>
+    </select>
+    <p class="hint">Each enemy (and each boss; never Ganon) gets its own random change in the range. Health: 0 to 15
+      hits of the wood sword. Level-ups: the heart containers an enemy grows stronger at, 3 to 16. Normal: as always.</p>
+
     <label for="startscreen">Start screen</label>
     <select id="startscreen">
       <option value="h8">Normal</option>
@@ -215,6 +242,6 @@ for (const b of document.querySelectorAll(".tabs button")) {
   });
 }
 </script>
-<script src="app.js?v=A.021"></script>
+<script src="app.js?v=A.022"></script>
 </body>
 </html>

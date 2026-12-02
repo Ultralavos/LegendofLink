@@ -212,6 +212,8 @@ def gibdo_code(rom):
     KPAL, ZPAL = w1(PALT + KF), w1(PALT + ZF)
     assert w1(PALT + KF + 1) == KPAL and w1(PALT + ZF + 1) == ZPAL
     KLV, ZLV = lol_fixed.LV["keese"], lol_fixed.LV["zol"]
+    ZFULL = lol_fixed.hp(ZOL, 0x40)                     # a leveled Zol's 4 health, a split's 2 (at most the 4)
+    ZHALF = min(0x20, ZFULL)
 
     def build_kz(org):
         k = Asm(org)
@@ -258,26 +260,26 @@ def gibdo_code(rom):
         k.label("g_z").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).b(0xC9, 0xA6).br(0xF0, "z_o")
         k.b(0xC9, 0xA8).br(0xF0, "z_o")                                         # ($A8: one a Gel became, healed)
         k.b(0xC9, 0xB0).br(0xB0, "z_rg").abs(0xBD, 0x0485).br(0xF0, "z_o")
-        k.b(0xA9, 0x40).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o")
-        k.label("z_full").b(0xA9, 0x40).abs(0x9D, 0x0485).b(0xA9, 0xA8).abs(0x9D, MARK).br(0xD0, "z_o")
+        k.b(0xA9, ZFULL).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o")
+        k.label("z_full").b(0xA9, ZFULL).abs(0x9D, 0x0485).b(0xA9, 0xA8).abs(0x9D, MARK).br(0xD0, "z_o")
         k.label("z_rg").abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, 0xB0 + ZOL_REGEN).br(0x90, "z_o")
         k.b(0xA9, 0xB0).abs(0x9D, MARK).abs(0xBD, 0x0485).b(0x18, 0x69, 0x10).abs(0x9D, 0x0485)
-        k.b(0xC9, 0x40).br(0xB0, "z_full").br(0x90, "z_o")
+        k.b(0xC9, ZFULL).br(0xB0, "z_full").br(0x90, "z_o")
         # a leveled Gel from a split: 2 health (the frame after it appears), then GEL_TIME frames on it becomes a
         # Zol with 2 health, regaining the rest (MARK 1 - GEL_TIME: its count)
         k.label("z_nj2").abs(0x4C, "kz_nj")
         k.label("z_o2").abs(0x4C, "kz_o")
         k.label("g_4").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).br(0xF0, "g4_n")
-        k.b(0xC9, GEL_TIME + 1).br(0xB0, "g4_n").b(0xC9, 0x01).br(0xD0, "g4_c").b(0xA9, 0x20).abs(0x9D, 0x0485)
+        k.b(0xC9, GEL_TIME + 1).br(0xB0, "g4_n").b(0xC9, 0x01).br(0xD0, "g4_c").b(0xA9, ZHALF).abs(0x9D, 0x0485)
         k.label("g4_c").abs(0xFE, MARK).abs(0xBD, MARK).b(0xC9, GEL_TIME + 1).br(0x90, "z_o2")
-        k.b(0xA9, ZOL).abs(0x9D, 0x034F).b(0xA9, 0x20).abs(0x9D, 0x0485).b(0xA9, 0xB0).abs(0x9D, MARK)
+        k.b(0xA9, ZOL).abs(0x9D, 0x034F).b(0xA9, ZHALF).abs(0x9D, 0x0485).b(0xA9, 0xB0).abs(0x9D, MARK)
         k.b(0xA9, 0x00, 0x95, 0xAC)                                             # (a Zol's state: 0, walking; 2 splits)
         k.br(0xF0, "z_o2")
         k.label("g4_n").b(0xA9, 0x01).abs(0x9D, MARK).br(0xD0, "z_o2")
         # a room's own leveled Gel: 2 health, the frame after it is first seen ($A7, then $A6)
         k.label("g_5").abs(0xAD, HVE).b(0xC9, ZLV).br(0x90, "z_nj2").abs(0xBD, MARK).b(0xC9, 0xA6).br(0xF0, "z_o2")
         k.b(0xC9, 0xA7).br(0xF0, "g5_s").b(0xA9, 0xA7).abs(0x9D, MARK).br(0xD0, "z_o2")
-        k.label("g5_s").b(0xA9, 0x20).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o2")
+        k.label("g5_s").b(0xA9, ZHALF).abs(0x9D, 0x0485).b(0xA9, 0xA6).abs(0x9D, MARK).br(0xD0, "z_o2")
         return k
     import lol_ganon2                   # (bank 11's top, with Ganon's hard fight: banks 3 and 6 are full)
     KZ = lol_ganon2.reserve(build_kz).labels["kz"]
@@ -340,7 +342,7 @@ def gibdo_code(rom):
         # a like like: a Sword-Eater ($01 = 3) the first time seen in the room: 15 health; then the rush
         a.label("g_ll").b(0xA5, 0x01, 0xC9, 0x03).br(0xD0, "g_nj").abs(0xBD, MARK).b(0xC9, 0xA5).br(0xF0, "g_lr")
         a.abs(0xBD, 0x0485).br(0xF0, "g_lr")                                    # (not set up by the game yet)
-        a.b(0xA9, 0xA5).abs(0x9D, MARK).b(0xA9, SE_HP).abs(0x9D, 0x0485)
+        a.b(0xA9, 0xA5).abs(0x9D, MARK).b(0xA9, lol_fixed.hp(LIKELIKE, SE_HP)).abs(0x9D, 0x0485)
         a.label("g_lr").abs(0xBD, 0x042C).br(0xD0, "g_n")                       # (holding Link: no rush)
         a.b(0xA9, LL_SPEED, 0x85, 0x02, 0xA9, LL_RUSH, 0x85, 0x03)
         # the rush ($02 its speed, $03 the rush's)

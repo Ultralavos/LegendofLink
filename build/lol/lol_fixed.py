@@ -36,6 +36,85 @@ def _rng(tag):
     return random.Random(f"lol fixed {tag} {s}")
 
 
+# (owner 2026-12-01) the page's enemy and boss Health / Level-up settings (seeded): Normal, +/-2 or +/-4. Each enemy
+# (and each boss; never Ganon) gets its own offset in the range: health (the monsters' health table, a nibble: 0-15,
+# and every leveled form's health the code sets) and the heart containers its level-ups come at (3-16 containers;
+# HVE's values $20-$F0). Offsets 0 leave every byte as it was.
+SCALE = {k: (int(os.environ.get(e) or 0) if FIXED else 0)
+         for k, e in (("ehp", "LOL_ENEMY_HP"), ("elv", "LOL_ENEMY_LV"), ("bhp", "LOL_BOSS_HP"), ("blv", "LOL_BOSS_LV"))}
+assert all(v in (0, 2, 4) for v in SCALE.values()), SCALE
+# monster families (one offset each; Ganon $3E, the traps, flames, bubbles, people and the like never change)
+ENEMY_FAMILIES = {"lynel_blue": (0x01,), "lynel_red": (0x02,), "moblin_blue": (0x03,), "moblin_red": (0x04,),
+                  "goriya_blue": (0x05,), "goriya_red": (0x06,), "octorok_red": (0x07, 0x08),
+                  "octorok_blue": (0x09, 0x0A), "darknut_red": (0x0B,), "darknut_blue": (0x0C,),
+                  "tektite_blue": (0x0D,), "tektite_red": (0x0E,), "leever_blue": (0x0F,), "leever_red": (0x10,),
+                  "zora": (0x11,), "vire": (0x12,), "zol": (0x13,), "gel": (0x14, 0x15), "pols": (0x16,),
+                  "likelike": (0x17,), "peahat": (0x1A,), "keese_blue": (0x1B,), "keese_red": (0x1C,),
+                  "keese_dark": (0x1D,), "armos": (0x1E,), "ghini": (0x21, 0x22), "wizzrobe_red": (0x23,),
+                  "wizzrobe_blue": (0x24,), "wallmaster": (0x27,), "rope": (0x28,), "stalfos": (0x2A,),
+                  "gibdo": (0x30,), "lanmola_red": (0x3A,), "lanmola_blue": (0x3B,), "moldorm": (0x41,),
+                  "patra": (0x47, 0x48), "patra_eye": (0x26,)}
+BOSS_FAMILIES = {"dodongo_3": (0x31,), "dodongo_1": (0x32,), "gohma_blue": (0x33,), "gohma_red": (0x34,),
+                 "digdogger_3": (0x38,), "digdogger_1": (0x39,), "digdogger_mini": (0x18,), "manhandla": (0x3C,),
+                 "aqua": (0x3D,), "gleeok": (0x42, 0x43, 0x44, 0x45), "gleeok_head": (0x46,)}
+# the level-ups (lol_fixed.LV's names, and the ones written in their modules)
+ENEMY_LEVELS = ("keese", "zol", "gibdo", "darknut", "octorok", "pols", "wizzrobe", "patra", "moblin", "goriya")
+BOSS_LEVELS = ("aqua", "gleeok", "dodongo", "digdogger", "gohma")
+
+
+def _offsets(tag, keys, k):
+    if not k:
+        return {key: 0 for key in keys}
+    r = _rng(tag)
+    return {key: r.randint(-k, k) for key in sorted(keys)}
+
+
+HP_OFF = {}
+for _fam, _ts in _offsets("enemy health", ENEMY_FAMILIES, SCALE["ehp"]).items():
+    HP_OFF.update({t: _ts for t in ENEMY_FAMILIES[_fam]})
+for _fam, _ts in _offsets("boss health", BOSS_FAMILIES, SCALE["bhp"]).items():
+    HP_OFF.update({t: _ts for t in BOSS_FAMILIES[_fam]})
+LV_OFF = {**_offsets("enemy levels", ENEMY_LEVELS, SCALE["elv"]), **_offsets("boss levels", BOSS_LEVELS, SCALE["blv"])}
+
+
+def hp(t, base):
+    """A health value ($10 a point) for monster type t: base moved by t's offset, 0-15 points."""
+    o = HP_OFF.get(t, 0)
+    return base if not o else max(0, min(15, (base >> 4) + o)) << 4
+
+
+def lvl(kind, base):
+    """A level-up's HVE value ((containers - 1) << 4) for kind: base moved by its offset, 3-16 containers."""
+    o = LV_OFF.get(kind, 0)
+    return base if not o else (max(3, min(16, (base >> 4) + 1 + o)) - 1) << 4
+
+
+for _n, _k in (("keese", "keese"), ("zol", "zol"), ("gibdo", "gibdo"), ("brown", "darknut"), ("octorok", "octorok"),
+               ("aqua", "aqua"), ("pols", "pols"), ("bomber", "wizzrobe"), ("patra", "patra")):
+    LV[_n] = lvl(_k, LV[_n])
+
+
+def scale_health(rom, notes):
+    """lol_build, after Mix enemy groups: the health table (bank 7 $FB4E, a nibble a type: even types high),
+    in the fixed bank's copy too."""
+    if not any(HP_OFF.values()):
+        return
+    from lol_af import BANK
+    at = BANK(7) + 0xFB4E - 0xC000
+    spots = [at] + ([at + 0x20000] if len(rom) > 0x20010 else [])     # (a 256K ROM: bank 15 is the fixed bank)
+    out = []
+    for t, o in sorted(HP_OFF.items()):
+        if not o:
+            continue
+        for a in spots:
+            b = rom[a + t // 2]
+            v = b >> 4 if t % 2 == 0 else b & 0x0F
+            n = max(0, min(15, v + o))
+            rom[a + t // 2] = (n << 4 | b & 0x0F) if t % 2 == 0 else (b & 0xF0 | n)
+        out.append(f"${t:02X} {v}->{n}")
+    notes.append("health: " + ", ".join(out))
+
+
 def deal(info):
     """The entrances' contents, lol_entrances' order (info: lol_genload.deal_info): 71 shuffled, and the wood sword
     cave on H8 (the 72nd) or, shuffled (WOODSHUF), on one of its screens."""

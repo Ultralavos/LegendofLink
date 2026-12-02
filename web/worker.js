@@ -16,7 +16,7 @@ FRESH = ("lol_", "lolpaths", "new_grids", "build_q3", "build_mock", "release")
 def _b(x):                                       # a JS Uint8Array (JsProxy) or bytes -> bytes
     return x.to_bytes() if hasattr(x, "to_bytes") else bytes(x)
 
-def run_build(rom_bytes, original_bytes, seed, start, dset, set_seed, mix=False, fixed=False, tunic=None, noflash=False, race=False, upmix=False, ctrl1=False, segments=False, woodsword=False, startscreen="h8"):
+def run_build(rom_bytes, original_bytes, seed, start, dset, set_seed, mix=False, fixed=False, tunic=None, noflash=False, race=False, upmix=False, ctrl1=False, segments=False, woodsword=False, startscreen="h8", scale=None):
     os.environ["LOL_GEN"] = "1"
     os.environ["LOL_FIXED"] = "1" if fixed else "0"
     os.environ["LOL_MIX"] = "1" if mix else "0"
@@ -27,6 +27,9 @@ def run_build(rom_bytes, original_bytes, seed, start, dset, set_seed, mix=False,
     os.environ["LOL_SEGMENTS"] = "1" if segments else "0"
     os.environ["LOL_WOODSWORD"] = "1" if woodsword else "0"
     os.environ["LOL_STARTSCREEN"] = startscreen or "h8"
+    scale = scale.to_py() if hasattr(scale, "to_py") else (scale or {})
+    for k, e in (("ehp", "LOL_ENEMY_HP"), ("elv", "LOL_ENEMY_LV"), ("bhp", "LOL_BOSS_HP"), ("blv", "LOL_BOSS_LV")):
+        os.environ[e] = str(scale.get(k) or "0")
     os.environ["LOL_UPMIX"] = "1" if upmix else "0"
     if tunic:
         os.environ["LOL_TUNIC"] = str(tunic)
@@ -75,7 +78,7 @@ onmessage = async (ev) => {
     postMessage({ type: "status", text: "Building your game..." });
     const run = pyodide.globals.get("run_build");
     const res = run(new Uint8Array(msg.rom), new Uint8Array(msg.original), msg.seed, msg.start, msg.dset,
-                    msg.setSeed, !!msg.mix, !!msg.fixed, msg.tunic || null, !!msg.noflash, !!msg.race, !!msg.upmix, !!msg.ctrl1, !!msg.segments, !!msg.woodsword, msg.startscreen || "h8");
+                    msg.setSeed, !!msg.mix, !!msg.fixed, msg.tunic || null, !!msg.noflash, !!msg.race, !!msg.upmix, !!msg.ctrl1, !!msg.segments, !!msg.woodsword, msg.startscreen || "h8", msg.scale || null);
     const [rom, ips, log, icons] = res.toJs();
     res.destroy();
     const romBytes = new Uint8Array(rom);           // (Python bytes arrive as Uint8Array)

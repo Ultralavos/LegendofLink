@@ -20,17 +20,18 @@ to come (the pink one's minis get their health; the blue one's room counts its d
 import os
 from lol_af import Asm, BANK, patch
 
-AT = 0x70                                       # HVE: 8 containers
+import lol_fixed as _LF0
+AT = _LF0.lvl("digdogger", 0x70)                # HVE: 8 containers (the page's boss level-ups: lol_fixed)
 COLORS = (0x14, 0x24, 0x34)
 EVERY = 120
-MINI_HP = 0xA0
+MINI_HP = _LF0.hp(0x18, 0xA0)
 import lol_fixed as _LF
 if _LF.FIXED:                                   # (seeded, 2026-12-01) $6092-$6099 are file 1's saved room flags (A1-A8):
     DGR, BT, LASTF, SPL, DGK, DGT, PNT = 0x6520, 0x6522, 0x6523, 0x6526, 0x6527, 0x6528, 0x6529   # a reset after a
 else:                                           # fight wrote these into A1-A8. Now spare save RAM (lol_saveblock)
     DGR, BT, LASTF, SPL, DGK, DGT, PNT = 0x6092, 0x6093, 0x6094, 0x6095, 0x6096, 0x6098, 0x6099
 FLUTE_T = 0x3C                                  # FluteTimer: the objects wait while it runs
-BLUE_AT = 0x90                                  # the single: blue with the dodongos (lol_dodongo HC_AT)
+BLUE_AT = _LF0.lvl("dodongo", 0x90)                                  # the single: blue with the dodongos (lol_dodongo HC_AT)
 BLUE = (0x02, 0x22, 0x30)
 DODONGO = 0x32
 HVE = 0x016F

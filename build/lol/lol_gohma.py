@@ -18,7 +18,8 @@ room (the cut-off Gleeok's own slot 1 init). Each frame:
 from lol_af import Asm, place, patch, BANK
 
 HVE = 0x016F
-AT = 0xD0
+import lol_fixed as _LF0
+AT = _LF0.lvl("gohma", 0xD0)
 HYB = 0x0160                    # 0 no, 1 made (its Gohma to come), 2 on
 KIND = 0x0161                   # the Gohma's type
 HROOM = 0x016D                  # (stack page, unused) the room it was made in
