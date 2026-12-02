@@ -6,9 +6,9 @@
   wood    Wood sword cave screen: its screen (OW-START-03; on A15, C4, C16, E6 or G3: the screen below)
 
 As ZORA does it: the overworld's LevelInfo start screen ($6BAD) and Link's start Y (16 * the screen's start row + 13),
-and the new start screen swaps its monsters (LevelBlockAttrsC, and D's bit 7) with H8's, so Link starts among H8's
-easy ones. The game's own code reads the start screen for a new game, a continue and the level exit fallback
-(lol_fixes). Before the Race Rom's encoding (the level infos are encoded)."""
+and the new start screen swaps its monsters (LevelBlockAttrsC, and D's bit 7) with H8's; then (owner 2026-12-01) the
+start screen has no enemies at all (no monsters, no Zora). The game's own code reads the start screen for a new
+game, a continue and the level exit fallback (lol_fixes). Before the Race Rom's encoding (the level infos are encoded)."""
 import os
 
 LEVELINFO = 0x19310                     # (file) the overworld's LevelInfo
@@ -63,4 +63,9 @@ def apply(rom, notes):
         bs, bh = rom[d + s] & 0x80, rom[d + H8] & 0x80
         rom[d + s] = (rom[d + s] & 0x7F) | bh
         rom[d + H8] = (rom[d + H8] & 0x7F) | bs
-    notes.append(f"start screen ({MODE}): {name(s)}")
+    # (owner 2026-12-01) no enemies at all on the start screen: no monster list, and no Zora (table A bit 3). (After Mix enemy
+    # groups: this wins.)
+    rom[OW + 0x100 + s] = 0
+    rom[OW + 0x180 + s] &= 0x7F
+    rom[OW + s] &= 0xF7
+    notes.append(f"start screen ({MODE}): {name(s)}, no enemies")
