@@ -65,19 +65,23 @@ def plan_sizes_v10(rng):
 
 # The owner's order (2026-11-24): each level takes one shape, at random among those left that it may use (its
 # grids and its size range). The shrines take the four smallest of the 8-shape grid.
-ORDER = (("L9", (3,)), ("L8", (1, 3)), ("L7", (1, 3)), ("L6", (2, 1, 3)), ("SH", (4,)), ("L5", (2, 1)),
-         ("L4", (2, 1)), ("L1", (4, 2)), ("L2", (4, 2)), ("L3", (4, 2)))
+# (owner 2026-12-01) the shrines first - the four smallest shapes in one piece (shrines are never in pieces) - then
+# levels 9 down to 1
+ORDER = (("SH", (4,)), ("L9", (3,)), ("L8", (1, 3)), ("L7", (1, 3)), ("L6", (2, 1, 3)), ("L5", (2, 1)),
+         ("L4", (2, 1)), ("L3", (4, 2)), ("L2", (4, 2)), ("L1", (4, 2)))
 SIZE_OF = {"L9": "L9", "L8": "L68", "L7": "L68", "L6": "L68", "L5": "L45", "L4": "L45",
            "L1": "L13", "L2": "L13", "L3": "L13"}
 
 
 def assign(shapes, rng):
-    """shapes: [(grid, name, rooms)] -> {name: level class}, in the owner's order."""
+    """shapes: [(grid, name, rooms, pieces)] -> {name: level class}, in the owner's order."""
     left = list(shapes)
     out = {}
     for cls, grids in ORDER:
         if cls == "SH":
-            small = sorted((s for s in left if s[0] == 4), key=lambda s: (s[2], s[1]))[:4]
+            small = sorted((s for s in left if s[0] == 4 and s[3] == 1), key=lambda s: (s[2], s[1]))[:4]
+            if len(small) < 4:
+                return None
             rng.shuffle(small)
             for sh, s in zip(("SA", "SB", "SC", "SD"), small):
                 out[s[1]] = sh
@@ -159,24 +163,82 @@ def map_ok(cells):
         return False
 
 
-def make_grid(sizes, rng, pools=None, tries=2000, pre=()):
+def _pieces(cells):
+    import lol_gen as G
+    return len(set(G.pieces(set(cells)).values()))
+
+
+def _segments(n, rng):
+    """(owner 2026-12-01, seeded) a shape's pieces: most whole, some in 2 or 3 (each at least 5 rooms), joined in
+    the game by transport stairs."""
+    import lol_fixed
+    k = rng.choices((1, 2, 3), (6, 3, 1))[0] if lol_fixed.FIXED else 1
+    k = max(1, min(k, n // 5))
+    parts = [n // k] * k
+    for j in range(n - sum(parts)):
+        parts[j] += 1
+    return parts
+
+
+def _grow_shape(grid, n, rng, whole=False):
+    """A shape of n rooms in one or more pieces (each grown on its own); None if it doesn't fit."""
+    got = []
+    for part in ([n] if whole else _segments(n, rng)):
+        empty = [c for c in range(ROWS * COLS) if grid[c] == -1]
+        if not empty:
+            return None
+        cells = _grow(grid, rng.choice(empty), part, rng, _style(rng))
+        if cells is None:
+            for c in got:
+                grid[c] = -1
+            return None
+        got += cells
+    return got
+
+
+def _take_rooms(grid, sizes, want, rng):
+    """(owner 2026-12-01) too few free squares for the cellars: rooms of the grid's largest shape (any room whose
+    loss keeps its pieces and its map) become free squares. False if none can go."""
+    while sum(1 for c in grid if c == -1) < want:
+        big = max(range(len(sizes)), key=lambda i: sum(1 for c in grid if c == i))
+        mine = [c for c in range(ROWS * COLS) if grid[c] == big]
+        np = _pieces(mine)
+        opts = [c for c in mine if _pieces([x for x in mine if x != c]) == np]
+        rng.shuffle(opts)
+        for c in opts:
+            rest = [x for x in mine if x != c]
+            if map_ok(rest):
+                grid[c] = -1
+                break
+        else:
+            return False
+    return True
+
+
+def make_grid(sizes, rng, pools=None, tries=2000, pre=(), whole=False):
     """Place the shapes (largest first) on an 8x16 grid; None if they don't fit. pre: squares taken first (-3: a
-    fixed shape, lol_hshrine's)."""
+    fixed shape, lol_hshrine's). (Seeded, owner 2026-12-01: shapes may come in pieces; short of free squares for
+    the cellars, the largest shape gives up rooms.)"""
+    import lol_fixed
     for _ in range(tries):
         grid = [-1] * (ROWS * COLS)
         for c in pre:
             grid[c] = -3
         shapes, ok = [], True
         for i, n in sorted(enumerate(sizes), key=lambda x: -x[1]):
-            empty = [c for c in range(ROWS * COLS) if grid[c] == -1]
-            cells = _grow(grid, rng.choice(empty), n, rng, _style(rng))
+            cells = _grow_shape(grid, n, rng, whole)
             if cells is None or not map_ok(cells):
                 ok = False
                 break
             for c in cells:
                 grid[c] = i
             shapes.append((i, cells))
-        if ok and sum(1 for c in grid if c == -1) >= free_needed(sizes, pools):
+        if not ok:
+            continue
+        want = free_needed(sizes, pools) + sum(_pieces(cs) - 1 for _, cs in shapes)
+        if sum(1 for c in grid if c == -1) >= want:
+            return grid
+        if lol_fixed.FIXED and _take_rooms(grid, sizes, want, rng):
             return grid
     return None
 
@@ -204,14 +266,15 @@ def shapes_set(seed):
             for i, n in enumerate(sizes[gi]):
                 k += 1
                 names[LETTERS[i]] = f"Shape {k}"
-                shapes.append((gi, f"Shape {k}", n))
+                mine = [c for c in range(ROWS * COLS) if grid[c] == i]
+                shapes.append((gi, f"Shape {k}", len(mine), _pieces(mine)))   # (rooms given up: fewer)
             out[gi] = {"rows": rows, "names": names, "classes": {}}
         if not ok:
             continue
         got = assign(shapes, rng)
         if got is None:
             continue
-        for gi, nm, _ in shapes:
+        for gi, nm, _, _ in shapes:
             out[gi]["classes"][nm] = (got[nm],) if nm in got else ()
         return out
 
@@ -651,7 +714,8 @@ def _shape_grid(rng):
         for i, n in enumerate(sizes[gi]):
             des[f"Shape {i + 1}"] = [c for c in range(ROWS * COLS) if grid[c] == i]
         return {"src": "shapes", "des": des, "hidden": {}, "rules": {},
-                "cls": {nm: classes_for(len(cs)) for nm, cs in des.items()}}
+                "cls": {nm: tuple(c for c in classes_for(len(cs)) if _pieces(cs) == 1 or c not in SHRINES)
+                        for nm, cs in des.items()}}       # (shrines never in pieces)
 
 
 def _deal(cands, rng):

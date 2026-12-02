@@ -377,7 +377,8 @@ def deal_routine(rom):
 DEAL_BANK, DEAL_AT, DEAL_END = 12, 0xAF00, 0xB100   # (below lol_odds' engine: lol_genload's variants stop below it)
 
 
-WS12_AT, WS12_END = 0xBA00, 0xBB60            # (1.0) bank 12, above lol_odds' engine: the triforce caves' choosers
+WS12_AT, WS12_END = 0xBA00, 0xBB60            # (1.0) the triforce caves' choosers (2026-12-01: bank 11, WS12_BANK)
+WS12_BANK = 11
 
 
 def _chooser(a, p, lst, vec):
@@ -390,7 +391,7 @@ def _chooser(a, p, lst, vec):
     a.label(p + "lp")
     if any(e[0] == UPGRADE_ENTRY[0] for e in lst):
         a.abs(0xBD, p + "i").b(0xC9, UPGRADE_ENTRY[0]).br(0xD0, p + "in").b(0x8A, 0x48)
-        a.b(*V3.far(14, vec, DEAL_BANK)).b(0xA8, 0x68, 0xAA, 0x98).br(0xB0, p + "nx").b(0x18, 0x60)
+        a.b(*V3.far(14, vec, WS12_BANK)).b(0xA8, 0x68, 0xAA, 0x98).br(0xB0, p + "nx").b(0x18, 0x60)
         a.label(p + "in")
     a.abs(0xBC, p + "a").abs(0xB9, 0x0600).abs(0xDD, p + "m").br(0xB0, p + "nx")
     a.abs(0xBD, p + "i").b(0xC9, 0x12).br(0xF0, p + "rg").b(0xC9, 0x13).br(0xD0, p + "nr")
@@ -424,14 +425,11 @@ def ws12(ws_list):
         a.label("cp").abs(0xCD, 0x067C).br(0xF0, "fu").br(0x90, "fu").b(0xA9, 0x24, 0x18, 0x60)
         a.label("fu").b(0xA9, 0x29, 0x18, 0x60)
         return a
-    global WS12_AT                      # (2026-12-01: at the top of its run, the engine below it grew)
-    WS12_AT = WS12_END - len(build(WS12_END - 0x200).bytes())
-    a = build(WS12_AT)
-    code = a.bytes()
-    assert WS12_AT + len(code) <= WS12_END, len(code)
-    assert a.labels["w"] == WS12_AT
+    global WS12_AT                      # (2026-12-01: bank 11's top - bank 12's run is the odds engine's now)
+    import lol_ganon2
+    a = lol_ganon2.reserve(build)
+    WS12_AT = a.labels["w"]
     MS12 = a.labels["m"]
-    _C["ws12"] = code
 
 
 MS12 = None
@@ -456,8 +454,6 @@ def late(rom):
     a = _C["build"](DEAL_AT)
     assert a.labels["deal"] == DEAL
     place(rom, DEAL_BANK, DEAL_AT, a.bytes())
-    if "ws12" in _C:
-        place(rom, DEAL_BANK, WS12_AT, _C["ws12"])
 
 
 def describe_deck():

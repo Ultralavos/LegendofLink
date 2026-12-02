@@ -930,12 +930,12 @@ def apply_caves(rom: bytearray, notes: list) -> None:
       if _V10.ON:                       # (1.0: the choosers in bank 12, lol_v10's WS12 / MS12; A = the prize)
           import lol_v3core as _V3
           w.b(0xC9, 0x6C).br(0xF0, "ws").b(0xC9, MS_PERSON).br(0xD0, "ms_no")
-          w.b(*_V3.far(_V10.DEAL_BANK, _V10.MS12 or 0x8000))
+          w.b(*_V3.far(_V10.WS12_BANK, _V10.MS12 or 0x8000))
           w.abs(0x8D, 0x019C).abs(0xAD, CAVE_WARES + MS_MIDDLE).b(0x29, 0xC0).abs(0x0D, 0x019C)
           w.abs(0x8D, CAVE_WARES + MS_MIDDLE)
           w.label("ms_fl").abs(0xAD, 0x0350).abs(0x4C, fill)
           w.label("ms_no").abs(0x4C, fill)
-          w.label("ws").b(*_V3.far(_V10.DEAL_BANK, _V10.WS12_AT)).br(0x90, "ws_st")
+          w.label("ws").b(*_V3.far(_V10.WS12_BANK, _V10.WS12_AT)).br(0x90, "ws_st")
       else:
           w.b(0xC9, 0x6C).br(0xF0, "ws").b(0xC9, MS_PERSON).br(0xD0, "ms_no").abs(0x4C, ms_at)
           w.label("ms_no").abs(0x4C, fill)
