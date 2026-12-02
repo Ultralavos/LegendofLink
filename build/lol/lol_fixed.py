@@ -51,9 +51,7 @@ def deal(info):
             d = [E.SECRET30 if c == gone else c for c in d]
         if 1 <= d[a15] <= 8:
             continue
-        if not any(dun(d[g]) for g in gated) or not any(d[g] in E.UPGRADES for g in gated):
-            continue
-        break
+        break                       # (owner 2026-12-01: no gated-screen rule any more - the deal is the build's)
     else:
         raise AssertionError("no deal")
     _CACHE["deal"] = d
