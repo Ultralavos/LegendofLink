@@ -236,7 +236,7 @@ P(f'''<section class="page"><h1 class="band">ENEMIES THAT GROW WITH YOU</h1>
 
 # ---------------- overworld
 P(f'''<section class="page"><h1 class="band">THE OVERWORLD</h1>
-<p>The overworld map is the one you know, but what waits behind each cave, door and staircase is dealt out for every seed. The four Take Any Road caves move to new screens every seed, and the wood sword cave stays on the start screen unless the seed was built with "Shuffle the wood sword cave". Then it can be behind any cave that is open from the start, Armos stairs included, and the start screen's cave is dealt like the rest. The 71 other entrances hold:</p>
+<p>The overworld map is the one you know, but what waits behind each cave, door and staircase is dealt out for every seed. The four Take Any Road caves move to new screens every seed, and the wood sword cave stays on the start screen unless the seed was built with "Shuffle the wood sword cave". Then it can be behind any cave that is open from the start, Armos stairs included, and the start screen's cave is dealt like the rest. The build page's Start screen setting can also move where Link starts: Normal (the usual screen), Easy shuffle, Full shuffle, or the wood sword cave's screen. The 71 other entrances hold:</p>
 <table class="grid">
 <tr><td>Levels 1-9</td><td>9</td><td>Upgrade caves</td><td>3</td></tr>
 <tr><td>Shrines A-D</td><td>4</td><td>Gambling caves</td><td>5</td></tr>

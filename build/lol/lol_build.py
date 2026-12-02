@@ -443,6 +443,8 @@ def main():
         lol_fixes.apply(rom, notes)               # (seeded: 2026-12-01's fixes; bank 7 code, before the copy)
         lol_genload.finish(rom)                   # (last: the fixed bank's copy)
     import lol_mixgroups
+    import lol_start
+    lol_start.apply(rom, notes)                   # (seeded: the page's Start screen; before Mix enemy groups)
     lol_mixgroups.apply(rom, notes)               # the page's Mix enemy groups (after everything: LoL's bytes win)
     import lol_seedcode
     lol_seedcode.apply(rom, notes)                # the title's version and seed, the file select's code

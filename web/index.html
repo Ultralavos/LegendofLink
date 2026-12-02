@@ -129,6 +129,17 @@
     <p class="hint">Random shapes (and Chaos / Mixed's random grids): a level may come in two or three separate pieces,
       joined by transport stairs. Shrines are always in one piece. Off: every shape is one piece.</p>
 
+    <label for="startscreen">Start screen</label>
+    <select id="startscreen">
+      <option value="h8">Normal</option>
+      <option value="random">Easy shuffle</option>
+      <option value="full">Full shuffle</option>
+      <option value="wood">Wood sword cave screen</option>
+    </select>
+    <p class="hint">Where Link starts a new game and comes back after a continue, as ZORA does it. Normal: H8. Easy
+      shuffle: one of 51 screens. Full shuffle: one of 90. Wood sword cave screen: the screen of the wood sword cave
+      (with "Shuffle the wood sword cave" on, wherever it went). A new start screen takes H8's easy monsters.</p>
+
     <label class="check"><input id="woodsword" type="checkbox"> Shuffle the wood sword cave</label>
     <p class="hint">The wood sword cave goes to a random cave that is open from the start (Armos stairs included)
       instead of the start screen, and the start screen's cave is dealt like the others. Off: it stays where it was.</p>
@@ -204,6 +215,6 @@ for (const b of document.querySelectorAll(".tabs button")) {
   });
 }
 </script>
-<script src="app.js?v=A.019"></script>
+<script src="app.js?v=A.020"></script>
 </body>
 </html>
