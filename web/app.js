@@ -24,7 +24,7 @@ const TUNIC_CHOICES = [["", "From your ROM"], ["29", "Green"], ["1A", "Dark gree
   ["21", "Sky blue"], ["32", "Light blue"], ["12", "Blue"], ["02", "Navy"], ["13", "Purple"], ["24", "Violet"],
   ["25", "Pink"], ["14", "Magenta"], ["16", "Red"], ["06", "Dark red"], ["27", "Orange"], ["17", "Brown"],
   ["28", "Gold"], ["38", "Yellow"], ["30", "White"], ["10", "Grey"], ["00", "Dark grey"], ["0F", "Black"]];
-const VERSION = "A.017";   // (owner: Alpha A.017, bumped with every change set; lol_seedcode.VERSION shows it on the title)
+const VERSION = "A.018";   // (owner: Alpha A.018, bumped with every change set; lol_seedcode.VERSION shows it on the title)
 
 const $ = (id) => document.getElementById(id);
 const NES_PALETTE = [   // (ZORA's page's)
@@ -140,7 +140,7 @@ $("build").addEventListener("click", () => {
                        start: $("start").value, dset: $("dset").value, setSeed,
                        mix: $("mix").checked, fixed: !$("unseeded").checked, tunic: tunicSetting(),
                        noflash: $("noflash").checked, race: $("race").checked, upmix: $("upmix").checked,
-                       ctrl1: $("ctrl1").checked, segments: $("segments").checked });
+                       ctrl1: $("ctrl1").checked, segments: $("segments").checked, woodsword: $("woodsword").checked });
 });
 
 worker.onmessage = (ev) => {
@@ -150,7 +150,7 @@ worker.onmessage = (ev) => {
   else if (m.type === "error") { status("Something went wrong: " + m.text, true); refresh(); }
   else if (m.type === "result") {
     const seed = $("seed").value.trim() || "free";
-    const name = `LegendOfLink-v${VERSION}-${$("dset").value}-${$("start").value}${$("mix").checked ? "-mix" : ""}${$("upmix").checked ? "-upmix" : ""}${$("segments").checked ? "-seg" : ""}${$("unseeded").checked ? "-unseeded" : ""}-${seed}`;
+    const name = `LegendOfLink-v${VERSION}-${$("dset").value}-${$("start").value}${$("mix").checked ? "-mix" : ""}${$("upmix").checked ? "-upmix" : ""}${$("segments").checked ? "-seg" : ""}${$("woodsword").checked ? "-ws" : ""}${$("unseeded").checked ? "-unseeded" : ""}-${seed}`;
     const link = (id, data, ext) => {
       const a = $(id); a.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
       a.download = `${name}.${ext}`;

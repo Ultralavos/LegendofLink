@@ -153,7 +153,11 @@ def install(rom: bytearray, notes: list) -> None:
         a.label("cv").b(0x48, 0x8A, 0x48, 0x98, 0x48)
         a.b(0xA9, 0x00).abs(0x8D, QOVR)
         a.abs(0xAD, 0x0350).b(0xC9, 0x6A).br(0xD0, "o1")
-        a.b(0xA5, 0xEB, 0xC9, H8).br(0xF0, "h8").b(0xC9, D10).br(0xD0, "o1")
+        import lol_fixed as _fx0
+        if _fx0.FIXED:                          # (seeded: the wood sword cave may be anywhere; D10's is swordless's)
+            a.b(0xA5, 0xEB, 0xC9, D10).br(0xD0, "h8")
+        else:
+            a.b(0xA5, 0xEB, 0xC9, H8).br(0xF0, "h8").b(0xC9, D10).br(0xD0, "o1")
         a.abs(0xAD, 0x0674).abs(0x0D, 0x0675).br(0xF0, "boom")
         a.b(0xA9, BOMB_UP).br(0xD0, "put")
         a.label("boom").b(0xA9, BOOMERANG_ITEM)

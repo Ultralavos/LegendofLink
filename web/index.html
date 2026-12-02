@@ -129,6 +129,10 @@
     <p class="hint">Random shapes (and Chaos / Mixed's random grids): a level may come in two or three separate pieces,
       joined by transport stairs. Shrines are always in one piece. Off: every shape is one piece.</p>
 
+    <label class="check"><input id="woodsword" type="checkbox"> Shuffle the wood sword cave</label>
+    <p class="hint">The wood sword cave goes to a random cave that is open from the start (Armos stairs included)
+      instead of the start screen, and the start screen's cave is dealt like the others. Off: it stays where it was.</p>
+
     <!-- (owner 2026-11-25) no mode choice for now: always normal; the secret modes can still be found in the game -->
     <input type="hidden" id="start" value="normal">
 
@@ -200,6 +204,6 @@ for (const b of document.querySelectorAll(".tabs button")) {
   });
 }
 </script>
-<script src="app.js?v=A.017"></script>
+<script src="app.js?v=A.018"></script>
 </body>
 </html>

@@ -443,7 +443,7 @@ def deal_info(rom):
     if lol_fixed.FIXED:
         cont += [E.WOOD] * len(E.LAST)
     assert len(cont) == len(ents)
-    return cont, ents.index(screen("A15")), [ents.index(screen(g)) for g in GATED]
+    return cont, ents.index(screen("A15")), [ents.index(screen(g)) for g in GATED if screen(g) in ents], ents
 
 
 def deal_code(a, info):
@@ -451,7 +451,7 @@ def deal_code(a, info):
     into the store at once - shuffled, then A15 never a level 1-8, and among the gated screens (B2, B12, E6, C16, E3,
     B10) at least one dungeon or shrine and one upgrade cave."""
     import lol_entrances as E
-    cont, a15, gated = info
+    cont, a15, gated = info[:3]
     N = len(cont)
     D_I, D_F, D_G = SCR, SCR + 1, SCR + 2
     ST, RNG = E.STORE, E.RNG

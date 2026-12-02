@@ -366,6 +366,7 @@ def main():
     import lol_entrances
     import lol_v10
     lol_v10.apply_armos(rom, notes)               # (1.0: the Armos item's screen; before the entrances' list)
+    lol_entrances.apply_roads(rom, notes)         # (seeded: the four Any roads' screens; before the entrances' list)
     lol_entrances.apply(rom, notes)
     import lol_select
     lol_select.apply(rom, notes)

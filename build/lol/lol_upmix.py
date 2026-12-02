@@ -3,8 +3,8 @@ lol_fixed.UPMIX).
 
 Stage 1 (this module and its pieces elsewhere):
   - the item deck (lol_fixed.deck / lol_genload's dfx) holds one upgrade card besides the cards and XP bags, at a
-    place the seed picks (lol_fixed.upos); each heart container Link gains moves it one place nearer the next card
-    (UFLAGS' low nibble: the moves). Drawn, it is the first tier 2 upgrade of the seed's line that Link may have
+    place the seed picks (lol_fixed.upos) (owner 2026-12-01: it stays there; until then each heart container moved
+    it one place nearer, UFLAGS' low bits). Drawn, it is the first tier 2 upgrade of the seed's line that Link may have
     and doesn't own (lol_upgrades' upick: marked taken, as a cave's ware is, with the gone cave's code), shown as
     the third ware slot's item ($30); none (or three owned already): an orange XP bag.
   - taking a ware slot's item ($2E-$30) outside an upgrade cave gives its upgrade as buying it does (lol_upgrades'
@@ -19,7 +19,9 @@ $6518, slot 3's, which the menu never checks (the third file is hidden); cleared
 from lol_af import Asm, BANK
 
 REC = 0x7FAD
-UPDECK, UPL9, UFLAGS = 0x6514, 0x6517, 0x651A
+UPDECK, UPL9 = 0x6514, 0x6517
+UFLAGS = 0x651F                         # (2026-12-01: was $651A, which the file menu zeroes at power-on while UPDECK is
+                                        #  0; $651F is file 2's $5A mark, which nothing reads or writes with one file)
 from lol_genload import DECK_PTR        # (the item deck's next card)
 CONTAINER = 0x1A
 RANK, P0, P1, TMP = 0x0195, 0x0199, 0x019A, 0x019C   # (lol_upgrades' engine scratch)
@@ -90,13 +92,9 @@ def apply(rom: bytearray, notes: list) -> None:
         a.label("u_g").b(0xAA, 0xCA).abs(0x8E, UT.WIX + 2).b(0xA9, 0xFF).abs(0x8D, UT.WIX).abs(0x8D, UT.WIX + 1)
         a.b(0xA2, 0x02, 0xA0, 0x02).b(*f0(PIC.LOAD["load"]))                     # (queued: no flash)
         a.b(0xA9, UT.WARE_CODES[2], 0x60)
-        # pre (TakeItem's first far call): a heart container moves the upgrade card one nearer (while it's not the
-        # next card already, nor drawn)
-        a.label("pre").b(0xC9, CONTAINER).br(0xD0, "p_x").b(0x48)
-        a.b(0xA9, lol_fixed.upos()).b(0x38).abs(0xED, UFLAGS).b(0x29, MOVES)     # its place now
-        a.abs(0xCD, DECK_PTR).br(0x90, "p_n").br(0xF0, "p_n")                    # (at or before the next: stays)
-        a.abs(0xEE, UFLAGS)
-        a.label("p_n").b(0x68)
+        # pre (TakeItem's first far call). (Owner 2026-12-01: no moves - a heart container no longer moves the
+        # upgrade card; UFLAGS' low bits stay 0)
+        a.label("pre")
         a.label("p_x").b(*f0(af0)).b(0x60)
         # hix (TakeItem's $24+ far call): a ware slot's item outside a cave: its upgrade
         a.label("hix").b(0xC9, 0x2E).br(0x90, "h_x").b(0xC9, 0x31).br(0xB0, "h_x")

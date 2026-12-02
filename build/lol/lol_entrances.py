@@ -36,7 +36,61 @@ CLEAR2 = 0xB900                 # bank 2: clear a new file's choices (called fro
 EXCLUDED = ("H8",)
 LAST = ("H8",)                  # (seeded, 2026-12-01) dealt too, after the rest: H8 the 72nd entrance (STORE + 71, its
                                 # HINT_QS byte the 72nd; lol_uptable's EXTRA and lol_genload's DECK_PTR moved out)
-WOOD = 0x10                     # the wood sword cave's destination (H8's, for now: the deal never moves it)
+WOOD = 0x10                     # the wood sword cave's destination (H8's unless the page's "Shuffle the wood sword
+                                # cave": lol_fixed.WOODSHUF)
+ANY_ROAD = 0x14
+ROADS_AT = 0x19344              # (file) the take-any-road caves' four screens (bank 6; their stairs lead to the others)
+# ZORA's OW-APP-A6: each screen's shortcut position index (LevelBlockAttrsF bits 5-4: where Link comes up from an Any
+# road's stairs; on a screen whose stairs are under a pushable rock, that rock's spot, kept)
+SHORTCUT_V = (
+    3, 2, 2, 1, 2, 2, 3, 2, 3, 2, 0, 0, 2, 2, 3, 3,
+    3, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 0, 1, 2,
+    2, 2, 0, 1, 2, 2, 3, 2, 3, 2, 2, 2, 1, 3, 2, 0,
+    2, 2, 2, 2, 3, 2, 2, 0, 2, 0, 2, 2, 0, 1, 0, 2,
+    2, 2, 0, 0, 1, 1, 3, 2, 2, 0, 2, 3, 2, 3, 2, 3,
+    3, 2, 0, 3, 3, 2, 2, 2, 3, 0, 2, 3, 0, 3, 2, 3,
+    3, 2, 3, 3, 3, 2, 3, 2, 3, 3, 2, 3, 2, 1, 2, 2,
+    3, 3, 3, 3, 3, 2, 3, 3, 3, 2, 3, 0, 2, 2, 0, 2)
+BRACELET = (9, 17, 27, 29, 35, 73, 121)   # (ZORA's: stairs under a pushable rock)
+# ZORA's OW-APP-A3: the screens the wood sword cave may go to (open from the start: the Armos screens among them)
+WOOD_SCREENS = frozenset({4, 10, 11, 12, 14, 15, 26, 28, 31, 32, 33, 34, 36, 37, 52, 55, 60, 61, 68, 74, 78, 94, 100,
+                          102, 111, 112, 116, 117, 119})
+ROADS = None                    # (apply_roads) the four Any road screens
+
+
+def apply_roads(rom, notes):
+    """(owner 2026-12-01, seeded) the four take-any-road caves go to four screens the build picks among the entrances
+    (each keeps its cave byte's palette bits; a picked screen swaps its cave with a former Any road's). Not: H8, B2
+    and A15 (lol_infoshop's), the Armos screens, a screen whose arrival spot would be the fourth (lol_heavy's G6
+    stairs since 2026-11-28). On a screen without a pushable rock, Link comes up at ZORA's spot for it."""
+    global ROADS
+    if not _F.FIXED:
+        return
+    import lol_v10 as V10
+    OW = 0x18410
+    name = lambda s: "ABCDEFGH"[s // 16] + str(s % 16 + 1)
+    old = list(rom[ROADS_AT:ROADS_AT + 4])
+    assert all(rom[OW + 0x80 + s] >> 2 == ANY_ROAD for s in old), old
+    armos = {s for s, _ in V10.ARMOS_FORMATION}
+    no = armos | {screen(n) for n in EXCLUDED + ("B2", "A15")}
+    cands = [s for s in range(128) if rom[OW + 0x80 + s] >> 2 and rom[OW + 0x280 + s] >> 6 not in (2, 3)
+             and s not in no and (s in BRACELET or SHORTCUT_V[s] != 3) and ((rom[OW + 0x280 + s] >> 4) & 3) != 3]
+    assert set(old) <= set(cands), [name(s) for s in old]
+    rng = _F._rng("any roads")
+    new = rng.sample(cands, 4)
+    spare = [s for s in old if s not in new]
+    for s in new:
+        if s in old:
+            continue
+        o = spare.pop()
+        c = rom[OW + 0x80 + s] >> 2
+        rom[OW + 0x80 + o] = (c << 2) | (rom[OW + 0x80 + o] & 3)
+        rom[OW + 0x80 + s] = (ANY_ROAD << 2) | (rom[OW + 0x80 + s] & 3)
+        if s not in BRACELET:
+            rom[OW + 0x280 + s] = (rom[OW + 0x280 + s] & 0xCF) | SHORTCUT_V[s] << 4
+    rom[ROADS_AT:ROADS_AT + 4] = bytes(new)
+    ROADS = list(new)
+    notes.append("Any roads: " + ", ".join(name(s) for s in new))
 
 
 def entrance_rooms(rom, fixed):
@@ -74,6 +128,10 @@ SAFE_Y = {"A2": 0x8D, "A4": 0x8D, "A5": 0x8D, "A6": 0x8D, "A8": 0x8D, "A11": 0xA
 import lol_fixed as _F
 if _F.FIXED:                    # (1.0: C5 may hold the Armos' stairs, lol_v10.apply_armos; seeded only)
     SAFE_Y["C5"] = 0x8D
+    # (2026-12-01) the Any roads' old screens, entrances now (the emulator's play area at X=$80). C4: trees all the
+    # way down, no drop height: never a level 1-8 (NO_LEVEL, as A15)
+    SAFE_Y.update({"B14": 0x8D, "E10": 0x8D, "H10": 0x8D, "C4": 0x8D})
+NO_LEVEL = ("A15", "C4")        # (seeded) never a level 1-8 dealt here
 
 
 def rows(spec):
@@ -192,6 +250,9 @@ def apply(rom: bytearray, notes: list) -> None:
         assert have == Counter({d: n for d, n in MAX.items()}), sorted(have.items())
     N = len(ents); assert N == 71 + (len(LAST) if _F.FIXED else 0) and N <= PER_FILE, N
     A15 = ents.index(screen("A15"))
+    if _F.FIXED:
+        import lol_genload as _GL
+        notes.append("wood sword cave: " + name(ents[_F.deal(_GL.deal_info(rom)).index(WOOD)]))
 
     # the whirlwind's vanilla tables (this ROM's), the defaults for levels not placed yet
     b1 = BANK(1) - 0x8000

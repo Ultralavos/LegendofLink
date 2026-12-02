@@ -19,7 +19,10 @@ import random
 FIXED = os.environ.get("LOL_FIXED", "1") != "0"
 # (owner 2026-11-26) the page's "Upgrade mix (needs testing)": upgrades in the item deck, old men's and shrines' odds and
 # level 9's potion stairs; one upgrade cave a 30-rupee secret (lol_upmix). Seeded builds only.
-UPMIX = FIXED and os.environ.get("LOL_UPMIX") == "1"   # (the norm since 2026-11-24; LOL_FIXED=0: unseeded, the old way)
+UPMIX = FIXED and os.environ.get("LOL_UPMIX") == "1"
+# (owner 2026-12-01) the page's "Shuffle the wood sword cave" (off by default): the deal puts it on one of ZORA's
+# wood sword screens (lol_entrances.WOOD_SCREENS, open from the start) that is an entrance; off, it stays on H8
+WOODSHUF = FIXED and os.environ.get("LOL_WOODSWORD") == "1"   # (the norm since 2026-11-24; LOL_FIXED=0: unseeded, the old way)
 _CACHE = {}
 # Enemy level-ups: HeartValues' high nibble (containers - 1) as enemies see it (HVE; hard mode + 3). (Owner 2026-12-01,
 # seeded: stalfos / ropes / gibdos 6, red darknuts and red octoroks 8, Aquamentus and Pols Voice 12, red Wizzrobes 13,
@@ -34,13 +37,18 @@ def _rng(tag):
 
 
 def deal(info):
-    """The entrances' contents, lol_entrances' order (info: lol_genload.deal_info): the first 71 shuffled, then H8
-    (the 72nd) the wood sword cave."""
+    """The entrances' contents, lol_entrances' order (info: lol_genload.deal_info): 71 shuffled, and the wood sword
+    cave on H8 (the 72nd) or, shuffled (WOODSHUF), on one of its screens."""
     if "deal" in _CACHE:
         return _CACHE["deal"]
     import lol_entrances as E
-    cont, a15, gated = info
+    cont, a15, gated, ents = info
     rng = _rng("deal")
+    wood_ok = [i for i, s in enumerate(ents) if s in E.WOOD_SCREENS]
+    from lol_af import screen
+    nolv = [ents.index(screen(n)) for n in E.NO_LEVEL if screen(n) in ents]
+    assert a15 in nolv
+    assert len(cont) == len(ents) == 72 and cont[71] == E.WOOD and wood_ok
     dun = lambda c: 0x01 <= c <= 0x0D
     gone = None
     if UPMIX:                       # (upgrade mix: the gone cave a 30-rupee secret; lol_upgrades' SHOPS order: 12, 11, 8)
@@ -50,12 +58,16 @@ def deal(info):
         rng.shuffle(d)
         if gone is not None:
             d = [E.SECRET30 if c == gone else c for c in d]
-        if 1 <= d[a15] <= 8:
+        if WOODSHUF:                # (the wood sword cave on one of its screens; the rest in order around it)
+            w = wood_ok[rng.randrange(len(wood_ok))]
+            d = d[:w] + [E.WOOD] + d[w:]
+        else:
+            d = d + [E.WOOD]        # (H8, the 72nd)
+        if any(1 <= d[i] <= 8 for i in nolv):
             continue
         break                       # (owner 2026-12-01: no gated-screen rule any more - the deal is the build's)
     else:
         raise AssertionError("no deal")
-    d += cont[71:]                  # (H8: the wood sword cave)
     _CACHE["deal"] = d
     return d
 

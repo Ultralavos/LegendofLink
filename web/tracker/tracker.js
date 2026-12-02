@@ -40,7 +40,8 @@ const PRICE = [50, 100, 125, 50, 100, 150, 50, 100, 150, 50, 100, 150, 50, 125, 
 // overworld screens (row * 16 + column) with a randomized entrance; the wood sword cave and the Any Road stairs
 const ENTRANCES = [1, 3, 4, 5, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 26, 27, 28, 30, 31, 33, 34, 37, 38,
   39, 40, 44, 45, 47, 51, 52, 55, 60, 61, 66, 68, 69, 70, 71, 72, 74, 75, 77, 78, 81, 86, 88, 91, 94, 98, 99, 100, 102,
-  103, 104, 106, 107, 109, 111, 112, 113, 116, 117, 118, 120, 123, 124, 125, 36];   // (C5: 1.0's Armos stairs)
+  103, 104, 106, 107, 109, 111, 112, 113, 116, 117, 118, 120, 123, 124, 125, 36,   // (C5: 1.0's Armos stairs)
+  29, 35, 73, 121];   // (owner 2026-12-01: the four Any Roads go anywhere now; their old screens are rock stairs)
 // (1.0, owner 2026-11-28) the Armos item's five screens (C5, B13, D5, D14, E15): one holds the item, the others stairs
 const ARMOS = [36, 28, 52, 61, 78];
 // (1.0) the item deck's spots (the cellars, floor items, potion rooms, coast and Armos): any item, a bomb upgrade,
@@ -50,7 +51,12 @@ const ARMOS_OPTS = [...ITEMS.flatMap(([id, steps, names]) => id === "bomb" ? [] 
 // (owner 2026-11-28) F16 (95): the coast's item - click: a window of what it can be; click a picture: seen (shown
 // grey on the map), right-click it: taken (in colour, given)
 const COAST = 95;
-const FIXED = { [COAST]: ["COAST", "coast"], 119: ["SWORD", "fixed"], 29: ["ROAD", "road"], 35: ["ROAD", "road"], 73: ["ROAD", "road"], 121: ["ROAD", "road"] };
+const FIXED_ALL = { [COAST]: ["COAST", "coast"], 119: ["SWORD", "fixed"] };
+// (owner 2026-12-01) "Wood sword shuffled" (the page's Shuffle the wood sword cave): H8 is an entrance like the rest
+// and a "Wood sword" mark goes where the cave is
+let FIXED = FIXED_ALL;
+const ents = () => (S.ws ? [...ENTRANCES, 119] : ENTRANCES);
+function setFixed() { FIXED = S.ws ? { [COAST]: FIXED_ALL[COAST] } : FIXED_ALL; }
 const MARKS = [   // value, label on the map, class, picker text
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`L${n}`, `${n}`, "lvl", `Level ${n}`]),
   ...["A", "B", "C", "D"].map((c) => [`S${c}`, c, "shr", `Shrine ${c}`]),
@@ -63,6 +69,8 @@ const MARKS = [   // value, label on the map, class, picker text
   ["armos", "ARM", "arm", "Armos item"],
   // (owner 2026-12-01) the door repair caves (three; they charge 10-30 rupees): a door
   ["door", "", "door", "Door repair"],
+  // (owner 2026-12-01) the Any Roads (four, anywhere) and, shuffled, the wood sword cave
+  ["road", "ROAD", "road", "Any Road"], ["wood", "SWORD", "fixed", "Wood sword cave"],
 ];
 const DUNGEONS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D"];
 // a mark's box; (owner 2026-11-27) the 4 and 8 triforce caves: an orange box, a triangle, the number in bold black
@@ -326,6 +334,7 @@ $("up-all").addEventListener("change", renderUps);
 // (owner 2026-11-28) Upgrade mix: beside the upgrades (was the dungeons' UG button): an UG choice in the item spots'
 // pickers (old men, item stairs, floor items, prizes, the coast and caves)
 $("up-mix").addEventListener("change", (e) => { S.ug = e.target.checked; save(); renderAll(); });
+$("ws").addEventListener("change", (e) => { S.ws = e.target.checked; save(); renderAll(); });
 
 // ---------------------------------------------------------------- overworld
 const MARK = Object.fromEntries(MARKS.map((m) => [m[0], m]));
@@ -335,14 +344,15 @@ function renderMap() {
   coastGot();
   map.querySelectorAll(".cell, .dim").forEach((c) => c.remove());
   // screens with nothing to find: greyed out
-  const has = new Set([...ENTRANCES, ...Object.keys(FIXED).map(Number)]);
+  setFixed();
+  const has = new Set([...ents(), ...Object.keys(FIXED).map(Number)]);
   for (let s = 0; s < 128; s++) {
     if (has.has(s)) continue;
     const d = el("div", { className: "dim" });
     d.style.left = `${(s & 15) * 6.25}%`; d.style.top = `${(s >> 4) * 12.5}%`;
     map.append(d);
   }
-  const all = [...ENTRANCES, ...Object.keys(FIXED).map(Number)];
+  const all = [...ents(), ...Object.keys(FIXED).map(Number)];
   for (const s of all) {
     const row = s >> 4, col = s & 15;
     const cell = el("button", { type: "button", className: "cell", title: "ABCDEFGH"[row] + (col + 1) });
@@ -410,7 +420,7 @@ function renderMap() {
     }
     map.append(cell);
   }
-  $("spots").textContent = ENTRANCES.filter((s) => !S.ow[s] && !S.owX[s]).length;
+  $("spots").textContent = ents().filter((s) => !S.ow[s] && !S.owX[s]).length;
   if (typeof showAccess === "function" && accShown) showAccess(accShown);
   if (typeof renderAccessCounts === "function" && $("chk-left")) renderAccessCounts();
 }
@@ -426,7 +436,7 @@ const ACCESS = [   // id, icon (null: a label), name, screens (ACCESS_OK: whethe
   // (owner 2026-11-27) the blue candle burns only F2, G3, G4, F7, C9 and G11; the red candle every bush
   ["candle1", "candle1", "Bushes the blue candle burns", [0x51, 0x62, 0x63, 0x56, 0x28, 0x6A]],
   ["candle2", "candle2", "Bushes to burn (red candle: all of them)", CANDLE_],
-  ["bracelet", "bracelet", "Rocks to push (power bracelet)", [0x11, 0x1B]],
+  ["bracelet", "bracelet", "Rocks to push (power bracelet)", [0x11, 0x1B, 0x1D, 0x23, 0x49, 0x79]],
   ["recorder", "recorder", "The recorder's secrets", [0x42, 0x58]],             // (D13: open, owner 2026-11-27)
   ["raft", "raft", "Docks (raft)", [0x2F, 0x45]],
   ["ladder", "ladder", "Across the water (ladder; and a bomb)", [0x19]],
@@ -444,7 +454,7 @@ const ACCESS_OK = { open: () => true, bomb: () => has("bomb"), candle1: () => ha
 const openable = (s) => (s === 0x19 ? has("ladder") && has("bomb") : ACCESS.some((a) => a[3].includes(s) && ACCESS_OK[a[0]]()));
 const unchecked = (s) => !S.ow[s] && !S.owX[s];
 function renderAccessCounts() {
-  const left = ENTRANCES.filter(unchecked);
+  const left = ents().filter(unchecked);
   const avail = left.filter(openable).length;
   $("chk-left").textContent = left.length;
   $("chk-avail").textContent = avail;
@@ -598,6 +608,7 @@ function openPicker(s, cell) {
   const grid = el("div", { className: "pgrid" });
   const triN = Object.entries(S.ow).filter(([k, x]) => +k !== s && /^tri\d$/.test(x)).length;
   for (const [v, label, cls, text] of MARKS) {
+    if (v === "wood" && !S.ws) continue;            // (the wood sword cave: a mark only when shuffled)
     if (v === "armos" && !ARMOS.includes(s)) continue;
     if (cls === "tri") {                          // (one button for the six: its own window picks the number)
       if (v !== "tri3") continue;
@@ -1330,7 +1341,7 @@ $("notes").value = S.notes;
 $("notes").addEventListener("input", (e) => { S.notes = e.target.value; save(); });
 $("reset-all").onclick = () => { $("confirm").hidden = false; };
 $("c-no").onclick = () => { $("confirm").hidden = true; };
-$("c-yes").onclick = () => { S = fresh(); save(); $("confirm").hidden = true; $("notes").value = ""; renderAll(); };
+$("c-yes").onclick = () => { const ws = S.ws; S = fresh(); S.ws = ws; save(); $("confirm").hidden = true; $("notes").value = ""; renderAll(); };
 
 // (saves from before 0.355: the 16 x 8 grid -> 8 x 8; the half that was drawn on)
 for (const d of Object.values(S.dun)) {
@@ -1547,6 +1558,7 @@ function renderCounters() {
 }
 function renderAll() {
   if ($("up-mix")) $("up-mix").checked = !!S.ug;
+  if ($("ws")) $("ws").checked = !!S.ws;
   renderItems(); renderCounters(); renderCaveItems(); renderBlocked();
   renderTri(); renderUps(); renderMap(); renderBrushes(); renderDun(); renderSide(); tick();
 }

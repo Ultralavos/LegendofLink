@@ -18,6 +18,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .spots b { font: bold 26px/1 ui-monospace, monospace; color: var(--accent); margin-right: 6px; }
 .spots span { color: var(--muted); }
 .actions { margin-left: auto; }
+.wsopt { font-size: 13px; opacity: .85; margin-right: 8px; white-space: nowrap; cursor: pointer; }
 
 main { display: grid; gap: 12px; padding: 12px 16px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr);
   grid-template-areas: "items tri ups" "map map map" "dun dun notes"; max-width: 1500px; margin: 0 auto; }
